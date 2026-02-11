@@ -22,7 +22,7 @@ async function getZai() {
 }
 
 async function callOllama(options: CompletionOptions) {
-    const url = process.env.OLLAMA_URL || 'http://localhost:11434'
+    const url = process.env.OLLAMA_BASE_URL || 'http://localhost:11434'
     const model = process.env.OLLAMA_MODEL || 'llama3'
 
     const response = await fetch(`${url}/api/chat`, {
@@ -60,7 +60,8 @@ async function callZai(options: CompletionOptions) {
 }
 
 export async function generateChatCompletion(options: CompletionOptions): Promise<string> {
-    const useOllama = process.env.USE_OLLAMA === 'true'
+    const provider = process.env.AI_PROVIDER || 'zai'
+    const useOllama = provider === 'ollama' || process.env.USE_OLLAMA === 'true'
 
     try {
         if (useOllama) {

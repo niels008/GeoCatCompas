@@ -1,16 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import ZAI from 'z-ai-web-dev-sdk'
+import { generateChatCompletion } from '@/lib/ai'
 
-// Initialize ZAI SDK instance
-let zaiInstance: any = null
-
-async function getZai() {
-  if (!zaiInstance) {
-    zaiInstance = await ZAI.create()
-  }
-  return zaiInstance
-}
+// ZAI SDK removed in favor of unified AI handler
 
 export async function POST(
   request: NextRequest,
@@ -32,8 +24,7 @@ export async function POST(
       )
     }
 
-    // Get ZAI instance
-    const zai = await getZai()
+
 
     // Search Odoo knowledge base for related information
     let odooContext = ''
@@ -82,10 +73,10 @@ Please provide three types of assistance:
 
 Format your response as a JSON object with these three keys: "analysis", "suggestion", and "solution"${odooContext}`
 
-    const completion = await zai.chat.completions.create({
+    const response = await generateChatCompletion({
       messages: [
         {
-          role: 'assistant',
+          role: 'system',
           content: `You are a customer support AI assistant. Always respond with valid JSON objects containing analysis, suggestions, and solutions for support tickets.
 
 IMPORTANT: When generating suggestions, use the Odoo knowledge base provided in the context to find similar issues and their resolutions. This knowledge base contains historical messages from the system that can help inform your responses.`
@@ -94,11 +85,8 @@ IMPORTANT: When generating suggestions, use the Odoo knowledge base provided in 
           role: 'user',
           content: prompt
         }
-      ],
-      thinking: { type: 'disabled' }
+      ]
     })
-
-    const response = completion.choices[0]?.message?.content
 
     if (!response) {
       throw new Error('No AI response generated')

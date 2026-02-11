@@ -1,4 +1,5 @@
 import { db } from './db'
+import { getResolvedTicketMessages } from './odoo-direct'
 
 export interface KnowledgeResult {
     messages: any[]
@@ -22,14 +23,10 @@ export async function getKnowledgeContents(params: {
 
     const where: any = odooConfigId ? { odooConfigId } : {}
 
-    // Get all Odoo messages (knowledge base)
-    const messages = await db.odooMessage.findMany({
-        where,
-        orderBy: { date: 'desc' },
-        take: Math.floor(limit / 2) // Split limit between Odoo messages and historical tickets
-    })
+    // Get resolved ticket messages directly from Odoo DB
+    const odooMessages = await getResolvedTicketMessages(undefined, Math.floor(limit / 2))
 
-    // Get historical tickets from the LLM source
+    // Get historical tickets from the local app DB (for imported tickets that might have AI responses)
     const historicalTickets = await db.ticket.findMany({
         where: {
             externalId: { not: null },
@@ -46,24 +43,37 @@ export async function getKnowledgeContents(params: {
         body: t.description,
         author: t.customerName || 'Historical Record',
         date: t.createdAt,
-        model: 'helpdesk.ticket'
+        model: 'helpdesk.ticket',
+        source: 'imported'
     }))
 
-    // Get statistics
-    const totalCount = await db.odooMessage.count()
-    const historicalCount = await db.ticket.count({ where: { externalId: { not: null } } })
+    // Map Odoo messages
+    const mappedOdooMessages = odooMessages.map(m => ({
+        id: `odoo-msg-${m.id}`,
+        subject: m.subject,
+        body: m.body,
+        author: m.author,
+        date: m.date,
+        model: 'helpdesk.ticket',
+        source: 'odoo_direct',
+        ticketId: m.ticketId
+    }))
 
-    const authors = [...new Set(messages.map(m => m.author))]
-    const models = [...new Set(messages.map(m => m.model).filter(Boolean))] as string[]
+    const combinedMessages = [...mappedOdooMessages, ...ticketMessages]
+
+    // Get statistics
+    // Note: Counting efficiently in remote DB might be slow, so we just count what we have or return basic stats
+
+    const uniqueAuthors = new Set([...mappedOdooMessages.map(m => m.author), ...ticketMessages.map(m => m.author)])
 
     return {
-        messages: [...messages, ...ticketMessages],
+        messages: combinedMessages,
         stats: {
-            totalMessages: totalCount + historicalCount,
-            configMessages: historicalCount,
-            recentMessages: messages.length + ticketMessages.length,
-            uniqueAuthors: authors.length,
-            uniqueModels: models.length + 1,
+            totalMessages: combinedMessages.length,
+            configMessages: ticketMessages.length,
+            recentMessages: mappedOdooMessages.length,
+            uniqueAuthors: uniqueAuthors.size,
+            uniqueModels: 1,
             messageTypes: ['email', 'comment', 'historical_ticket']
         }
     }

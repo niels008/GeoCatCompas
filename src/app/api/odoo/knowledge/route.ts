@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { getResolvedTicketMessages } from '@/lib/odoo-direct'
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,26 +16,22 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const where: any = {
-      body: {
-        contains: query,
-        mode: 'insensitive'
-      }
-    }
+    // Search Odoo messages directly from DB
+    const messages = await getResolvedTicketMessages(query, limit)
 
-    if (configId) {
-      where.odooConfigId = configId
-    }
-
-    // Search Odoo messages
-    const messages = await db.odooMessage.findMany({
-      where,
-      orderBy: { date: 'desc' },
-      take: limit
-    })
+    const formattedMessages = messages.map(m => ({
+      id: `odoo-msg-${m.id}`,
+      subject: m.subject,
+      body: m.body,
+      author: m.author,
+      date: m.date,
+      model: 'helpdesk.ticket',
+      source: 'odoo_direct',
+      ticketId: m.ticketId
+    }))
 
     return NextResponse.json({
-      messages,
+      messages: formattedMessages,
       count: messages.length
     })
   } catch (error) {

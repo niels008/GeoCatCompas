@@ -148,6 +148,7 @@ export default function SupportTicketApp() {
 
       const response = await fetch(`/api/tickets?${params}`)
       const data = await response.json()
+      console.log('Loaded tickets:', data.tickets)
       setTickets(data.tickets || [])
     } catch (error) {
       toast({
