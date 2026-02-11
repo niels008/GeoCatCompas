@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  title     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  contexts  Context[]
+  messages  Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  role           String
+  content        String
+  sources        String?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model Context {
+  id               String       @id @default(cuid())
+  conversationId   String
+  title            String
+  content          String
+  type             String
+  dbType           String?
+  host             String?
+  port             String?
+  database         String?
+  username         String?
+  password         String?
+  connectionString String?
+  sqlQuery         String?
+  queryResults     String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  conversation     Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model Ticket {
+  id            String           @id @default(cuid())
+  externalId    String?
+  subject       String
+  description   String
+  status        String           @default("open")
+  priority      String           @default("medium")
+  customerName  String?
+  customerEmail String?
+  category      String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  resolvedAt    DateTime?
+  aiResponses   TicketResponse[]
+}
+
+model TicketResponse {
+  id         String   @id @default(cuid())
+  ticketId   String
+  type       String
+  content    String
+  confidence Float?
+  isUsed     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model OdooConfig {
+  id        String        @id @default(cuid())
+  name      String        @default("Production")
+  url       String
+  db        String        @default("default")
+  username  String
+  password  String
+  uid       Int?
+  isActive  Boolean       @default(true)
+  lastSync  DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  messages  OdooMessage[]
+}
+
+model OdooMessage {
+  id           String     @id @default(cuid())
+  odooConfigId String
+  externalId   Int
+  model        String
+  resId        Int?
+  subject      String?
+  body         String
+  author       String?
+  authorEmail  String?
+  date         DateTime
+  message_type String?
+  tags         String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  odooConfig   OdooConfig @relation(fields: [odooConfigId], references: [id], onDelete: Cascade)
+}
