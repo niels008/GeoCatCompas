@@ -457,7 +457,7 @@ export default function TicketDetailPage() {
               <div className="p-4 border-b bg-background flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-                  <h3 className="font-bold text-sm">AI Assistant</h3>
+                  <h3 className="font-bold text-sm">GeoCat Compass Assistant</h3>
                 </div>
                 <Badge variant="outline" className="text-[10px]">Context Aware</Badge>
               </div>
@@ -541,7 +541,7 @@ export default function TicketDetailPage() {
               <div className="p-4 bg-background border-t">
                 <div className="relative">
                   <Input
-                    placeholder="Ask AI Assistant..."
+                    placeholder="Ask GeoCat Compass..."
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     onKeyDown={(e) => {

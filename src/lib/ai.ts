@@ -72,15 +72,8 @@ export async function generateChatCompletion(options: CompletionOptions): Promis
     } catch (error) {
         console.error(`AI completion original error [Ollama: ${useOllama}]:`, error)
 
-        // Fallback if Ollama fails and we have ZAI available (or vice versa)
-        if (useOllama) {
-            console.warn('Ollama failed, attempting fallback to ZAI...')
-            try {
-                return await callZai(options)
-            } catch (fallbackError) {
-                throw new Error(`AI generation failed after fallback: ${error instanceof Error ? error.message : 'Unknown error'}`)
-            }
-        }
+        // Fallback removed to ensure data stays local as requested
+        throw new Error(`AI generation failed: ${error instanceof Error ? error.message : 'Unknown error'}. Please ensure Ollama is running safely locally.`)
 
         throw error
     }
