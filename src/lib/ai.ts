@@ -1,4 +1,3 @@
-import ZAI from 'z-ai-web-dev-sdk'
 
 export interface ChatMessage {
     role: 'user' | 'assistant' | 'system'
@@ -12,69 +11,41 @@ export interface CompletionOptions {
     maxTokens?: number
 }
 
-let zaiInstance: any = null
-
-async function getZai() {
-    if (!zaiInstance) {
-        zaiInstance = await ZAI.create()
-    }
-    return zaiInstance
-}
-
 async function callOllama(options: CompletionOptions) {
     const url = process.env.OLLAMA_BASE_URL || 'http://localhost:11434'
     const model = process.env.OLLAMA_MODEL || 'llama3'
 
-    const response = await fetch(`${url}/api/chat`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            model: options.model || model,
-            messages: options.messages,
-            stream: false,
-            options: {
-                temperature: options.temperature ?? 0.7,
-                num_predict: options.maxTokens ?? 2000,
+    try {
+        const response = await fetch(`${url}/api/chat`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
             },
-        }),
-    })
+            body: JSON.stringify({
+                model: options.model || model,
+                messages: options.messages,
+                stream: false,
+                options: {
+                    temperature: options.temperature ?? 0.7,
+                    num_predict: options.maxTokens ?? 2000,
+                },
+            }),
+        })
 
-    if (!response.ok) {
-        const errorText = await response.text()
-        throw new Error(`Ollama API error: ${response.status} ${errorText}`)
+        if (!response.ok) {
+            const errorText = await response.text()
+            throw new Error(`Ollama API error: ${response.status} ${errorText}`)
+        }
+
+        const data = await response.json()
+        return data.message.content
+    } catch (error) {
+        console.error('Ollama connection failed:', error)
+        throw new Error(`Local AI (Ollama) failed. Please ensure Ollama is running at ${url}. Error: ${error instanceof Error ? error.message : 'Unknown'}`)
     }
-
-    const data = await response.json()
-    return data.message.content
-}
-
-async function callZai(options: CompletionOptions) {
-    const zai = await getZai()
-    const completion = await zai.chat.completions.create({
-        messages: options.messages,
-        thinking: { type: 'disabled' },
-    })
-    return completion.choices[0]?.message?.content
 }
 
 export async function generateChatCompletion(options: CompletionOptions): Promise<string> {
-    const provider = process.env.AI_PROVIDER || 'zai'
-    const useOllama = provider === 'ollama' || process.env.USE_OLLAMA === 'true'
-
-    try {
-        if (useOllama) {
-            return await callOllama(options)
-        } else {
-            return await callZai(options)
-        }
-    } catch (error) {
-        console.error(`AI completion original error [Ollama: ${useOllama}]:`, error)
-
-        // Fallback removed to ensure data stays local as requested
-        throw new Error(`AI generation failed: ${error instanceof Error ? error.message : 'Unknown error'}. Please ensure Ollama is running safely locally.`)
-
-        throw error
-    }
+    // Strictly use Ollama, ignoring any other provider settings
+    return await callOllama(options)
 }

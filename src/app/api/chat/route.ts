@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import ZAI from 'z-ai-web-dev-sdk'
+import { generateChatCompletion } from '@/lib/ai'
 
 interface Source {
   url: string
@@ -33,39 +33,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Initialize ZAI SDK
-    const zai = await ZAI.create()
-
-    // Step 1: Search the web
-    const searchResults = await zai.functions.invoke('web_search', {
-      query: query,
-      num: 5
-    })
-
-    // Format search results as context
-    const sources: Source[] = searchResults.map((result: any, index: number) => ({
-      url: result.url,
-      name: result.name,
-      snippet: result.snippet,
-      hostname: result.host_name,
-      index: index + 1
-    }))
+    // Initialize sources array (empty as we removed external web search)
+    const sources: Source[] = []
 
     // Step 2: Build messages for LLM
     const messages: any[] = [
       {
-        role: 'assistant',
-        content: `You are a helpful AI search assistant similar to Perplexity. Your job is to provide accurate, well-researched answers to user questions.
-
-IMPORTANT INSTRUCTIONS:
-1. Search the web to find current, relevant information
-2. Always cite your sources using [1], [2], etc. format
-3. Be thorough but concise
-4. Provide balanced, factual information
-5. If there are multiple viewpoints, present them fairly
-6. Organize your answer with clear sections and bullet points when appropriate
-
-Your responses should be informative, accurate, and helpful.`
+        role: 'system',
+        content: `You are a helpful AI assistant for GeoCat Compass. Your job is to provide accurate, helpful answers to user questions based on the provided context and your knowledge.
+        
+        Note: Web search capability is disabled to ensure data privacy.`
       }
     ]
 
@@ -80,22 +57,10 @@ Your responses should be informative, accurate, and helpful.`
         }
       })
       messages.push({
-        role: 'assistant',
+        role: 'user',
         content: `The user has provided the following context that you should reference when answering:\n\n${contextItems.join('\n\n---\n\n')}`
       })
     }
-
-    // Add search results as context
-    const searchContext = searchResults
-      .map((result: any, index: number) => {
-        return `[${index + 1}] ${result.name}\n${result.snippet}\nURL: ${result.url}`
-      })
-      .join('\n\n')
-
-    messages.push({
-      role: 'assistant',
-      content: `I've searched the web and found the following relevant information:\n\n${searchContext}\n\nUse this information to answer the user's question. Always cite sources using the [1], [2] format.`
-    })
 
     // Add conversation history
     conversation.messages.forEach((msg) => {
@@ -111,13 +76,10 @@ Your responses should be informative, accurate, and helpful.`
       content: query
     })
 
-    // Step 3: Get AI response
-    const completion = await zai.chat.completions.create({
-      messages,
-      thinking: { type: 'disabled' }
+    // Step 3: Get AI response using local provider (Ollama)
+    const response = await generateChatCompletion({
+      messages
     })
-
-    const response = completion.choices[0]?.message?.content
 
     if (!response) {
       throw new Error('No response generated')
@@ -173,3 +135,4 @@ Your responses should be informative, accurate, and helpful.`
     )
   }
 }
+
