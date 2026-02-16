@@ -1,115 +1,256 @@
+# GeoCat Compass - AI-Powered Support Ticket System
 
-## ✨ Technology Stack
+An intelligent support ticket management system that integrates with Odoo helpdesk and uses local AI (Llama3 via Ollama) for ticket analysis and assistance.
 
-This scaffold provides a robust foundation built with:
+## Features
 
-### 🎯 Core Framework
-- **⚡ Next.js 16** - The React framework for production with App Router
-- **📘 TypeScript 5** - Type-safe JavaScript for better developer experience
-- **🎨 Tailwind CSS 4** - Utility-first CSS framework for rapid UI development
+- **Odoo Integration**: Direct integration with Odoo's helpdesk system (1,654+ tickets)
+- **Local AI Assistant**: Privacy-first AI powered by Llama3 (via Ollama)
+  - Intelligent ticket analysis
+  - Automated response suggestions
+  - Context-aware solutions using knowledge base
+- **Real-time Knowledge Base**: Direct queries to Odoo database for historical context
+- **Modern UI**: Built with Next.js 14, React, and shadcn/ui components
 
-### 🧩 UI Components & Styling
-- **🧩 shadcn/ui** - High-quality, accessible components built on Radix UI
-- **🎯 Lucide React** - Beautiful & consistent icon library
-- **🌈 Framer Motion** - Production-ready motion library for React
-- **🎨 Next Themes** - Perfect dark mode in 2 lines of code
+## Architecture
 
-### 📋 Forms & Validation
-- **🎣 React Hook Form** - Performant forms with easy validation
-- **✅ Zod** - TypeScript-first schema validation
+```
+Frontend (Next.js 14)
+    ↓
+Backend API Routes (Schema Mapper)
+    ↓
+Spring Boot Backend (REST API)
+    ↓
+PostgreSQL (Odoo Database)
+```
 
-### 🔄 State Management & Data Fetching
-- **🐻 Zustand** - Simple, scalable state management
-- **🔄 TanStack Query** - Powerful data synchronization for React
-- **🌐 Fetch** - Promise-based HTTP request
+**Key Design:**
+- Spring Boot backend handles all database operations
+- Frontend proxies requests and maps Odoo schema to UI format
+- AI features use Ollama for local, privacy-focused processing
+- No data synchronization needed - reads directly from Odoo
 
-### 🗄️ Database & Backend
-- **🗄️ Prisma** - Next-generation TypeScript ORM
-- **🔐 NextAuth.js** - Complete open-source authentication solution
+## Prerequisites
 
-### 🎨 Advanced UI Features
-- **📊 TanStack Table** - Headless UI for building tables and datagrids
-- **🖱️ DND Kit** - Modern drag and drop toolkit for React
-- **📊 Recharts** - Redefined chart library built with React and D3
-- **🖼️ Sharp** - High performance image processing
+- **Node.js** 18+ and npm
+- **Java** 17+ (for Spring Boot backend)
+- **Maven** 3.6+
+- **PostgreSQL** (Odoo database)
+- **Ollama** with Llama3 model
+- **Odoo** instance with helpdesk module
 
-### 🌍 Internationalization & Utilities
-- **🌍 Next Intl** - Internationalization library for Next.js
-- **📅 Date-fns** - Modern JavaScript date utility library
-- **🪝 ReactUse** - Collection of essential React hooks for modern development
+## Installation
 
-## 🎯 Why This Scaffold?
-
-- **🏎️ Fast Development** - Pre-configured tooling and best practices
-- **🎨 Beautiful UI** - Complete shadcn/ui component library with advanced interactions
-- **🔒 Type Safety** - Full TypeScript configuration with Zod validation
-- **📱 Responsive** - Mobile-first design principles with smooth animations
-- **🗄️ Database Ready** - Prisma ORM configured for rapid backend development
-- **🔐 Auth Included** - NextAuth.js for secure authentication flows
-- **📊 Data Visualization** - Charts, tables, and drag-and-drop functionality
-- **🌍 i18n Ready** - Multi-language support with Next Intl
-- **🚀 Production Ready** - Optimized build and deployment settings
-- **🤖 AI-Friendly** - Structured codebase perfect for AI assistance
-
-## 🚀 Quick Start
+### 1. Install Ollama and Llama3
 
 ```bash
+# macOS
+brew install ollama
+
+# Pull llama3 model
+ollama pull llama3
+
+# Start Ollama server (runs on port 11434)
+ollama serve
+```
+
+### 2. Clone and Install Frontend
+
+```bash
+# Clone repository
+git clone <repository-url>
+cd GeoCatCompas
+
 # Install dependencies
 npm install
 
-# Start development server
+# Configure environment
+cp .env.example .env
+```
+
+Edit `.env`:
+```env
+# Database
+DATABASE_URL="postgresql://user:password@localhost:5432/odoo"
+
+# Ollama Configuration
+OLLAMA_BASE_URL="http://localhost:11434"
+OLLAMA_MODEL="llama3"
+```
+
+### 3. Configure Spring Boot Backend
+
+Edit `backend/src/main/resources/application.properties`:
+```properties
+# Odoo PostgreSQL Database
+spring.datasource.url=jdbc:postgresql://localhost:5432/odoo
+spring.datasource.username=your_username
+spring.datasource.password=your_password
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+# JPA/Hibernate
+spring.jpa.hibernate.ddl-auto=none
+spring.jpa.show-sql=false
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+
+# Server
+server.port=8080
+```
+
+### 4. Start the Application
+
+**Terminal 1 - Spring Boot Backend:**
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+**Terminal 2 - Next.js Frontend:**
+```bash
 npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see your application running.
-
-## 📁 Project Structure
-
-```
-src/
-├── app/                 # Next.js App Router pages
-├── components/          # Reusable React components
-│   └── ui/             # shadcn/ui components
-├── hooks/              # Custom React hooks
-└── lib/                # Utility functions and configurations
+**Terminal 3 - Ollama (if not running as service):**
+```bash
+ollama serve
 ```
 
-## 🎨 Available Features & Components
+The application will be available at:
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:8080`
+- Ollama: `http://localhost:11434`
 
-This scaffold includes a comprehensive set of modern web development tools:
+## Usage
 
-### 🧩 UI Components (shadcn/ui)
-- **Layout**: Card, Separator, Aspect Ratio, Resizable Panels
-- **Forms**: Input, Textarea, Select, Checkbox, Radio Group, Switch
-- **Feedback**: Alert, Toast (Sonner), Progress, Skeleton
-- **Navigation**: Breadcrumb, Menubar, Navigation Menu, Pagination
-- **Overlay**: Dialog, Sheet, Popover, Tooltip, Hover Card
-- **Data Display**: Badge, Avatar, Calendar
+### Viewing Tickets
 
-### 📊 Advanced Data Features
-- **Tables**: Powerful data tables with sorting, filtering, pagination (TanStack Table)
-- **Charts**: Beautiful visualizations with Recharts
-- **Forms**: Type-safe forms with React Hook Form + Zod validation
+1. Navigate to `http://localhost:3000`
+2. Browse the list of tickets from Odoo
+3. Use filters and search to find specific tickets
+4. Click on any ticket to view details
 
-### 🎨 Interactive Features
-- **Animations**: Smooth micro-interactions with Framer Motion
-- **Drag & Drop**: Modern drag-and-drop functionality with DND Kit
-- **Theme Switching**: Built-in dark/light mode support
+### AI Assistant Features
 
-### 🔐 Backend Integration
-- **Authentication**: Ready-to-use auth flows with NextAuth.js
-- **Database**: Type-safe database operations with Prisma
-- **API Client**: HTTP requests with Fetch + TanStack Query
-- **State Management**: Simple and scalable with Zustand
+**In Ticket Details:**
+- **Chat**: Ask questions about the ticket
+- **Analyze Cause**: Get AI analysis of the issue
+- **Suggested Reply**: Generate customer-friendly responses
+- **Solve Ticket**: Get step-by-step solution using knowledge base
 
-### 🌍 Production Features
-- **Internationalization**: Multi-language support with Next Intl
-- **Image Optimization**: Automatic image processing with Sharp
-- **Type Safety**: End-to-end TypeScript with Zod validation
-- **Essential Hooks**: 100+ useful React hooks with ReactUse for common patterns
+**Knowledge Base:**
+- Automatically queries resolved Odoo tickets for context
+- Provides AI with historical solutions
+- No manual knowledge management needed
+
+## Technology Stack
+
+### Frontend
+- **Next.js 14** - React framework with App Router
+- **TypeScript** - Type safety
+- **Tailwind CSS** - Styling
+- **shadcn/ui** - UI components
+- **Lucide React** - Icons
+
+### Backend
+- **Spring Boot 3.x** - Java backend framework
+- **PostgreSQL** - Odoo database
+- **Hibernate/JPA** - ORM
+- **Lombok** - Boilerplate reduction
+
+### AI
+- **Ollama** - Local LLM runtime
+- **Llama3** - Language model
+
+## API Structure
+
+### Frontend API Routes
+- `GET /api/tickets` - List all tickets (proxies to backend)
+- `GET /api/tickets/[id]` - Get ticket details
+- `POST /api/tickets/[id]/chat` - Chat with AI about ticket
+- `POST /api/tickets/[id]/solve` - Generate AI solution
+- `POST /api/tickets/[id]/ai-suggestions` - Get AI suggestions
+- `GET /api/odoo/knowledge` - Search knowledge base
+
+### Backend REST API
+- `GET /api/helpdesk/tickets` - Query Odoo tickets
+- `GET /api/helpdesk/tickets/{id}` - Get specific ticket
+- `PATCH /api/helpdesk/tickets/{id}` - Update ticket
+- `DELETE /api/helpdesk/tickets/{id}` - Delete ticket
+
+## Schema Mapping
+
+The application maps Odoo's schema to a frontend-friendly format:
+
+| Odoo Field | Frontend Field | Description |
+|------------|---------------|-------------|
+| `name` | `subject` | Ticket title |
+| `kanbanState` | `status` | Ticket status |
+| `partnerName` | `customerName` | Customer name |
+| `partnerEmail` | `customerEmail` | Customer email |
+| `ticketRef` | `externalId` | Reference ID |
+| `createDate` | `createdAt` | Creation timestamp |
+| `stageId` | `category` | Stage/category |
+
+## Development
+
+### Project Structure
+
+```
+GeoCatCompas/
+├── src/
+│   ├── app/
+│   │   ├── api/           # Next.js API routes
+│   │   ├── tickets/       # Ticket UI pages
+│   │   └── page.tsx       # Home page
+│   ├── components/        # React components
+│   ├── lib/
+│   │   ├── ai.ts         # Ollama integration
+│   │   ├── backend.ts    # Backend API client
+│   │   └── odoo-direct.ts # Direct Odoo queries
+│   └── hooks/            # React hooks
+├── backend/
+│   └── src/main/java/com/geocat/compass/
+│       ├── controller/   # REST controllers
+│       ├── model/        # Entity models
+│       ├── repository/   # JPA repositories
+│       └── service/      # Business logic
+└── public/              # Static assets
+```
+
+### Running Tests
+
+```bash
+# Frontend
+npm test
+
+# Backend
+cd backend
+mvn test
+```
+
+## Troubleshooting
+
+### "Ticket not found" errors
+- Ensure Spring Boot backend is running on port 8080
+- Check database connection in `application.properties`
+- Verify Odoo database has `helpdesk_ticket` table
+
+### AI features not working
+- Ensure Ollama is running: `ollama serve`
+- Check Ollama is accessible: `curl http://localhost:11434`
+- Verify llama3 model is installed: `ollama list`
+- Check `.env` has correct `OLLAMA_BASE_URL` and `OLLAMA_MODEL`
+
+### No tickets displaying
+- Check backend logs for database errors
+- Verify database credentials in `application.properties`
+- Ensure Odoo database has data in `helpdesk_ticket` table
+- Check frontend console for API errors
+
+## License
+
+[Add your license here]
+
+## Contributing
+
+[Add contributing guidelines here]
