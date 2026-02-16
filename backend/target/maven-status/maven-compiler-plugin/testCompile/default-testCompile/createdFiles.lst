@@ -1,0 +1,4 @@
+com/geocat/compass/CompassApplicationTests.class
+com/geocat/compass/controller/UserControllerTest.class
+com/geocat/compass/controller/OdooControllerTest.class
+com/geocat/compass/controller/TicketControllerTest.class
