@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { backendFetch } from '@/lib/backend'
 import { generateChatCompletion } from '@/lib/ai'
 
 // ZAI SDK removed in favor of unified AI handler
@@ -10,19 +10,18 @@ export async function POST(
 ) {
   try {
     const { id } = await params
-    const ticket = await db.ticket.findUnique({
-      where: { id },
-      include: {
-        aiResponses: true
-      }
-    })
 
-    if (!ticket) {
+    // Fetch ticket from backend
+    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`)
+
+    if (!ticketResponse.ok) {
       return NextResponse.json(
         { error: 'Ticket not found' },
         { status: 404 }
       )
     }
+
+    const ticket = await ticketResponse.json()
 
 
 
@@ -109,36 +108,15 @@ IMPORTANT: When generating suggestions, use the Odoo knowledge base provided in 
     }
 
     // Save AI responses to database
-    const analysisResponse = await db.ticketResponse.create({
-      data: {
-        ticketId: id,
-        type: 'analysis',
-        content: aiSuggestions.analysis || 'No analysis available',
-        confidence: 0.85
-      }
-    })
-
-    const suggestionResponse = await db.ticketResponse.create({
-      data: {
-        ticketId: id,
-        type: 'suggestion',
-        content: aiSuggestions.suggestion || 'No suggestion available',
-        confidence: 0.90
-      }
-    })
-
-    const solutionResponse = await db.ticketResponse.create({
-      data: {
-        ticketId: id,
-        type: 'solution',
-        content: aiSuggestions.solution || 'No solution available',
-        confidence: 0.80
-      }
-    })
+    // Note: Odoo tickets don't have ticket_response table yet
+    // TODO: Implement response storage for Odoo tickets
+    // const analysisResponse = await db.ticketResponse.create({ ... })
+    // const suggestionResponse = await db.ticketResponse.create({ ... })
+    // const solutionResponse = await db.ticketResponse.create({ ... })
 
     return NextResponse.json({
       success: true,
-      responses: [analysisResponse, suggestionResponse, solutionResponse]
+      responses: aiSuggestions
     })
   } catch (error) {
     console.error('Error generating AI suggestions:', error)

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { backendFetch } from '@/lib/backend'
 import { getKnowledgeContents } from '@/lib/knowledge'
 import { generateChatCompletion } from '@/lib/ai'
 
@@ -9,19 +9,18 @@ export async function POST(
 ) {
   try {
     const { id } = await params
-    const ticket = await db.ticket.findUnique({
-      where: { id },
-      include: {
-        aiResponses: true
-      }
-    })
 
-    if (!ticket) {
+    // Fetch ticket from backend
+    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`)
+
+    if (!ticketResponse.ok) {
       return NextResponse.json(
         { error: 'Ticket not found' },
         { status: 404 }
       )
     }
+
+    const ticket = await ticketResponse.json()
 
 
     // Fetch comprehensive knowledge from Odoo messages
@@ -167,19 +166,21 @@ IMPORTANT:
     }
 
     // Save comprehensive solution to database
-    const solutionResponse = await db.ticketResponse.create({
-      data: {
-        ticketId: ticket.id,
-        type: 'solution',
-        content: JSON.stringify(solutionData),
-        confidence: solutionData.confidence || 0.85,
-        isUsed: false
-      }
-    })
+    // Note: Odoo tickets don't have ticket_response table yet
+    // TODO: Implement solution storage for Odoo tickets
+    // const solutionResponse = await db.ticketResponse.create({
+    //   data: {
+    //     ticketId: ticket.id,
+    //     type: 'solution',
+    //     content: JSON.stringify(solutionData),
+    //     confidence: solutionData.confidence || 0.85,
+    //     isUsed: false
+    //   }
+    // })
 
     return NextResponse.json({
       success: true,
-      solution: solutionResponse,
+      solution: solutionData,
       knowledgeUsed: knowledgeCount,
       message: `Generated solution using ${knowledgeCount} knowledge base entries`
     })

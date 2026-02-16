@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { backendFetch } from '@/lib/backend'
 import { generateChatCompletion, ChatMessage } from '@/lib/ai'
 import { getKnowledgeContents } from '@/lib/knowledge'
 
@@ -18,22 +18,17 @@ export async function POST(
       )
     }
 
-    // Fetch ticket details
-    const ticket = await db.ticket.findUnique({
-      where: { id },
-      include: {
-        aiResponses: {
-          orderBy: { createdAt: 'desc' }
-        }
-      }
-    })
+    // Fetch ticket details from backend
+    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`)
 
-    if (!ticket) {
+    if (!ticketResponse.ok) {
       return NextResponse.json(
         { error: 'Ticket not found' },
         { status: 404 }
       )
     }
+
+    const ticket = await ticketResponse.json()
 
     // Gather knowledge base context from Odoo AND Historical Tickets
     let knowledgeContext = ''
@@ -110,19 +105,20 @@ FORMATTING RULES:
     ]
 
     // Add any previous AI responses as context
-    if (ticket.aiResponses && ticket.aiResponses.length > 0) {
-      const previousSolutions = ticket.aiResponses
-        .filter(r => r.type === 'solution' || r.type === 'analysis')
-        .slice(0, 2)
-        .map(r => r.content)
+    // Note: Odoo tickets don't have aiResponses yet
+    // if (ticket.aiResponses && ticket.aiResponses.length > 0) {
+    //   const previousSolutions = ticket.aiResponses
+    //     .filter(r => r.type === 'solution' || r.type === 'analysis')
+    //     .slice(0, 2)
+    //     .map(r => r.content)
 
-      if (previousSolutions.length > 0) {
-        messages.push({
-          role: 'assistant',
-          content: `\nPrevious AI analyses/solutions:\n${previousSolutions.join('\n\n')}\n\nKeep these in mind as we discuss the solution.`
-        })
-      }
-    }
+    //   if (previousSolutions.length > 0) {
+    //     messages.push({
+    //       role: 'assistant',
+    //       content: `\nPrevious AI analyses/solutions:\n${previousSolutions.join('\n\n')}\n\nKeep these in mind as we discuss the solution.`
+    //     })
+    //   }
+    // }
 
     // Add conversation history
     if (history && Array.isArray(history)) {
@@ -142,15 +138,17 @@ FORMATTING RULES:
     }
 
     // Save AI response as a chat message
-    await db.ticketResponse.create({
-      data: {
-        ticketId: id,
-        type: 'chat',
-        content: response,
-        confidence: 0.85,
-        isUsed: false
-      }
-    })
+    // Note: Odoo tickets don't have aiResponses table yet
+    // TODO: Implement chat history storage for Odoo tickets
+    // await db.ticketResponse.create({
+    //   data: {
+    //     ticketId: id,
+    //     type: 'chat',
+    //     content: response,
+    //     confidence: 0.85,
+    //     isUsed: false
+    //   }
+    // })
 
     return NextResponse.json({
       success: true,

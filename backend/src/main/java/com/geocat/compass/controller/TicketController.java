@@ -57,4 +57,27 @@ public class TicketController {
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Ticket> updateTicket(@PathVariable String id, @RequestBody Ticket updates) {
+        return ticketService.findById(id)
+                .map(ticket -> {
+                    if (updates.getStatus() != null)
+                        ticket.setStatus(updates.getStatus());
+                    if (updates.getPriority() != null)
+                        ticket.setPriority(updates.getPriority());
+                    if (updates.getSubject() != null)
+                        ticket.setSubject(updates.getSubject());
+                    if (updates.getDescription() != null)
+                        ticket.setDescription(updates.getDescription());
+                    if (updates.getCategory() != null)
+                        ticket.setCategory(updates.getCategory());
+                    if (updates.getCustomerName() != null)
+                        ticket.setCustomerName(updates.getCustomerName());
+                    if (updates.getCustomerEmail() != null)
+                        ticket.setCustomerEmail(updates.getCustomerEmail());
+                    return ResponseEntity.ok(ticketService.save(ticket));
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
 }

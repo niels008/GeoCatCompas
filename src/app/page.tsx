@@ -133,7 +133,6 @@ export default function SupportTicketApp() {
 
   useEffect(() => {
     loadTickets()
-    loadOdooConfigs()
   }, [statusFilter, priorityFilter, categoryFilter])
 
   const loadTickets = async () => {
@@ -161,102 +160,11 @@ export default function SupportTicketApp() {
     }
   }
 
-  const loadOdooConfigs = async () => {
-    try {
-      const response = await fetch('/api/odoo')
-      const data = await response.json()
-      setOdooConfigs(data)
-    } catch (error) {
-      console.error('Failed to load Odoo configs:', error)
-    }
-  }
 
-  const createOdooConfig = async () => {
-    if (!odooUrl || !odooDb || !odooUsername || !odooPassword) {
-      toast({
-        variant: 'destructive',
-        title: 'Missing Required Fields',
-        description: 'Please fill in all Odoo connection details.'
-      })
-      return
-    }
 
-    try {
-      const response = await fetch('/api/odoo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: odooUrl,
-          db: odooDb,
-          username: odooUsername,
-          password: odooPassword,
-          name: odooConfigName || 'Production'
-        })
-      })
 
-      const data = await response.json()
 
-      if (data.success) {
-        toast({
-          title: 'Odoo Connected Successfully',
-          description: 'Configuration saved and tested.'
-        })
-        setOdooUrl('')
-        setOdooDb('')
-        setOdooUsername('')
-        setOdooPassword('')
-        setOdooConfigName('')
-        setIsOdooDialogOpen(false)
-        loadOdooConfigs()
-      } else {
-        throw new Error(data.error || 'Failed to connect to Odoo')
-      }
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Connection Failed',
-        description: error instanceof Error ? error.message : 'Failed to connect to Odoo'
-      })
-    }
-  }
 
-  const syncOdooMessages = async (configId: string) => {
-    setIsSyncing(true)
-    try {
-      const response = await fetch('/api/odoo/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          configId,
-          options: {
-            days: 30,
-            messageTypes: ['email', 'comment', 'notification'],
-            limit: 1000
-          }
-        })
-      })
-
-      const data = await response.json()
-
-      if (data.success) {
-        toast({
-          title: 'Sync Completed',
-          description: `Imported ${data.imported} new messages, updated ${data.updated}.`
-        })
-        loadOdooConfigs()
-      } else {
-        throw new Error(data.error || 'Failed to sync Odoo messages')
-      }
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Sync Failed',
-        description: error instanceof Error ? error.message : 'Failed to sync Odoo messages'
-      })
-    } finally {
-      setIsSyncing(false)
-    }
-  }
 
   const importTickets = async () => {
     if (!dbHost || !dbName || !dbUsername || !sqlQuery) {
@@ -503,119 +411,7 @@ export default function SupportTicketApp() {
               <BookOpen className="h-4 w-4" />
               Knowledge Base
             </Button>
-            <Dialog open={isOdooDialogOpen} onOpenChange={setIsOdooDialogOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="gap-2">
-                  <Cloud className="h-4 w-4" />
-                  Configure Odoo
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Configure Odoo Connection</DialogTitle>
-                  <DialogDescription>
-                    Connect to your Odoo instance to use messages as AI knowledge base.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="odoo-url">Odoo URL</Label>
-                      <Input
-                        id="odoo-url"
-                        placeholder="https://your-odoo-instance.com"
-                        value={odooUrl}
-                        onChange={(e) => setOdooUrl(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="odoo-db">Database Name</Label>
-                      <Input
-                        id="odoo-db"
-                        placeholder="your_database"
-                        value={odooDb}
-                        onChange={(e) => setOdooDb(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="odoo-username">Username</Label>
-                      <Input
-                        id="odoo-username"
-                        placeholder="admin"
-                        value={odooUsername}
-                        onChange={(e) => setOdooUsername(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="odoo-password">Password</Label>
-                      <Input
-                        id="odoo-password"
-                        type="password"
-                        placeholder="•••••••"
-                        value={odooPassword}
-                        onChange={(e) => setOdooPassword(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="odoo-name">Configuration Name</Label>
-                    <Input
-                      id="odoo-name"
-                      placeholder="Production"
-                      value={odooConfigName}
-                      onChange={(e) => setOdooConfigName(e.target.value)}
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={createOdooConfig}
-                      disabled={!odooUrl || !odooDb || !odooUsername || !odooPassword}
-                      className="flex-1"
-                    >
-                      <Cloud className="h-4 w-4 mr-2" />
-                      Connect to Odoo
-                    </Button>
-                  </div>
-
-                  {odooConfigs.length > 0 && (
-                    <div className="space-y-3">
-                      <Label>Existing Connections</Label>
-                      <div className="space-y-2">
-                        {odooConfigs.map((config) => (
-                          <div key={config.id} className="flex items-center justify-between p-3 border rounded-lg">
-                            <div className="flex-1">
-                              <div className="font-semibold">{config.name}</div>
-                              <div className="text-sm text-muted-foreground">{config.url}</div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {config.lastSync && (
-                                <span className="text-xs text-muted-foreground">
-                                  Synced: {new Date(config.lastSync).toLocaleDateString()}
-                                </span>
-                              )}
-                              <Button
-                                onClick={() => syncOdooMessages(config.id)}
-                                disabled={isSyncing}
-                                variant="outline"
-                                size="sm"
-                                className="gap-1"
-                              >
-                                {isSyncing ? (
-                                  <RefreshCw className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <RefreshCw className="h-3 w-3" />
-                                )}
-                                Sync Messages
-                              </Button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </DialogContent>
-            </Dialog>
+            {/* Odoo config removed - now using direct DB queries */}
 
             {/* Knowledge Base Dialog */}
             <Dialog open={isKnowledgeOpen} onOpenChange={setIsKnowledgeOpen}>

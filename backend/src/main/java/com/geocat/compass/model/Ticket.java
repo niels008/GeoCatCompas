@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,6 +19,7 @@ public class Ticket {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
+    @Column(name = "external_id")
     private String externalId;
 
     @Column(nullable = false)
@@ -35,20 +34,24 @@ public class Ticket {
     @Column(nullable = false)
     private String priority = "medium";
 
+    @Column(name = "customer_name")
     private String customerName;
+
+    @Column(name = "customer_email")
     private String customerEmail;
+
     private String category;
 
-    @CreationTimestamp
-    @Column(nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @UpdateTimestamp
-    @Column(nullable = false)
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
 
     @OneToMany(mappedBy = "ticket", cascade = CascadeType.ALL, orphanRemoval = true)
+    @com.fasterxml.jackson.annotation.JsonManagedReference
     private List<TicketResponse> aiResponses;
 }

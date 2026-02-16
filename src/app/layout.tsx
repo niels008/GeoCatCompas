@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   keywords: ["GeoCat", "Compass", "Support", "Helpdesk", "AI", "Odoo"],
   authors: [{ name: "GeoCat Team" }],
   icons: {
-    icon: "/favicon.ico", // Assuming default or we keep existing if not sure, but removing z-cdn link
+    icon: "/Logo.svg",
   },
   openGraph: {
     title: "GeoCat Compass",
