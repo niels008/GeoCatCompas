@@ -1,84 +1,91 @@
-# GeoCat Compass - AI-Powered Support Ticket System
+# GeoCat Compass — AI-Powered Support Ticket System
 
-An intelligent support ticket management system that integrates with Odoo helpdesk and uses local AI (Llama3 via Ollama) for ticket analysis and assistance.
+An intelligent support ticket management system that integrates with Odoo helpdesk and uses local AI (Llama3 via Ollama) combined with **Qdrant vector search** for ticket analysis and assistance.
 
-## Features
-
-- **Odoo Integration**: Direct integration with Odoo's helpdesk system (1,654+ tickets)
-- **Local AI Assistant**: Privacy-first AI powered by Llama3 (via Ollama)
-  - Intelligent ticket analysis
-  - Automated response suggestions
-  - Context-aware solutions using knowledge base
-- **Real-time Knowledge Base**: Direct queries to Odoo database for historical context
-- **Modern UI**: Built with Next.js 14, React, and shadcn/ui components
-
-## Architecture
+## How It Works
 
 ```
-Frontend (Next.js 14)
-    ↓
-Backend API Routes (Schema Mapper)
-    ↓
-Spring Boot Backend (REST API)
-    ↓
-PostgreSQL (Odoo Database)
+┌──────────────────────────────────────────────────────────────────┐
+│                        User opens ticket                         │
+│                      http://localhost:3000                        │
+└──────────────────────┬───────────────────────────────────────────┘
+                       ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                   Next.js Frontend (Port 3000)                   │
+│  - Ticket list, detail pages, filters                            │
+│  - AI chat interface (GeoCat Compass Assistant)                  │
+│  - Proxies all requests to Spring Boot backend                   │
+└──────────────────────┬───────────────────────────────────────────┘
+                       ▼
+┌──────────────────────────────────────────────────────────────────┐
+│                Spring Boot Backend (Port 8080)                   │
+│  - REST API for tickets, users, conversations                    │
+│  - Qdrant service (sync, search, status)                         │
+│  - Embedding service (calls Ollama for vector generation)        │
+└────────┬─────────────────┬────────────────────┬──────────────────┘
+         ▼                 ▼                    ▼
+┌────────────────┐ ┌───────────────┐ ┌─────────────────────────────┐
+│  PostgreSQL    │ │    Qdrant     │ │         Ollama              │
+│  (Odoo DB)     │ │  (Vectors)   │ │  llama3 (chat)              │
+│  Port 5432     │ │  Port 6334   │ │  nomic-embed-text (vectors) │
+│                │ │              │ │  Port 11434                 │
+│  Source of     │ │  1,638+      │ │                             │
+│  truth for     │ │  ticket      │ │  Privacy-first, runs        │
+│  all tickets   │ │  embeddings  │ │  100% locally               │
+└────────────────┘ └───────────────┘ └─────────────────────────────┘
 ```
 
-**Key Design:**
-- Spring Boot backend handles all database operations
-- Frontend proxies requests and maps Odoo schema to UI format
-- AI features use Ollama for local, privacy-focused processing
-- No data synchronization needed - reads directly from Odoo
+### AI Chat Flow
+
+When you chat about a ticket, this happens:
+
+1. You type a question (e.g., *"What could cause this issue?"*)
+2. The system fetches the ticket's subject + description
+3. **Qdrant** searches for the most semantically similar resolved tickets
+4. Those similar tickets are injected as context into the prompt
+5. **Llama3** generates a response grounded in your actual historical data
+6. You get a context-aware answer referencing real past solutions
+
+> The key advantage of Qdrant over plain text search: it finds tickets that are **semantically related** even when they use completely different wording. For example, searching "license activation problem" also finds "Moving license to a new computer" — something keyword search would miss.
+
+---
 
 ## Prerequisites
 
-- **Node.js** 18+ and npm
-- **Java** 17+ (for Spring Boot backend)
-- **Maven** 3.6+
-- **PostgreSQL** (Odoo database)
-- **Ollama** with Llama3 model
-- **Odoo** instance with helpdesk module
+| Dependency | Version | Purpose |
+|------------|---------|---------|
+| **Node.js** | 18+ | Next.js frontend |
+| **Java** | 17+ | Spring Boot backend |
+| **Maven** | 3.6+ | Java build tool |
+| **PostgreSQL** | Any | Odoo database |
+| **Docker** | Any | Run Qdrant container |
+| **Ollama** | Latest | Local AI models |
 
-## Installation
+---
 
-### 1. Install Ollama and Llama3
+## Installation & Running
+
+### Step 1: Install Ollama and pull models
 
 ```bash
 # macOS
 brew install ollama
 
-# Pull llama3 model
-ollama pull llama3
+# Pull both models
+ollama pull llama3              # Chat & analysis (4.7 GB)
+ollama pull nomic-embed-text    # Vector embeddings (274 MB)
 
-# Start Ollama server (runs on port 11434)
+# Start Ollama (or it may already run as a service)
 ollama serve
 ```
 
-### 2. Clone and Install Frontend
+### Step 2: Start Qdrant (vector database)
 
 ```bash
-# Clone repository
-git clone <repository-url>
-cd GeoCatCompas
-
-# Install dependencies
-npm install
-
-# Configure environment
-cp .env.example .env
+docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:latest
 ```
 
-Edit `.env`:
-```env
-# Database
-DATABASE_URL="postgresql://user:password@localhost:5432/odoo"
-
-# Ollama Configuration
-OLLAMA_BASE_URL="http://localhost:11434"
-OLLAMA_MODEL="llama3"
-```
-
-### 3. Configure Spring Boot Backend
+### Step 3: Configure the backend
 
 Edit `backend/src/main/resources/application.properties`:
 ```properties
@@ -86,171 +93,165 @@ Edit `backend/src/main/resources/application.properties`:
 spring.datasource.url=jdbc:postgresql://localhost:5432/odoo
 spring.datasource.username=your_username
 spring.datasource.password=your_password
-spring.datasource.driver-class-name=org.postgresql.Driver
 
-# JPA/Hibernate
-spring.jpa.hibernate.ddl-auto=none
-spring.jpa.show-sql=false
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+# Qdrant (defaults are fine if running via Docker as above)
+qdrant.host=localhost
+qdrant.port=6334
 
-# Server
-server.port=8080
+# Ollama (defaults are fine if running locally)
+ollama.base-url=http://localhost:11434
+ollama.embedding-model=nomic-embed-text
 ```
 
-### 4. Start the Application
+### Step 4: Start the Spring Boot backend
 
-**Terminal 1 - Spring Boot Backend:**
 ```bash
 cd backend
 mvn spring-boot:run
 ```
 
-**Terminal 2 - Next.js Frontend:**
+### Step 5: Install and start the frontend
+
 ```bash
+# From project root
+npm install
 npm run dev
 ```
 
-**Terminal 3 - Ollama (if not running as service):**
+### Step 6: Sync tickets to Qdrant (first-time only)
+
 ```bash
-ollama serve
+curl -X POST http://localhost:8080/api/qdrant/sync
 ```
 
-The application will be available at:
-- Frontend: `http://localhost:3000`
-- Backend API: `http://localhost:8080`
-- Ollama: `http://localhost:11434`
+This reads all tickets from PostgreSQL, generates vector embeddings via Ollama, and stores them in Qdrant. Takes ~2 minutes for ~1,600 tickets. Re-run whenever you want to pick up new tickets.
 
-## Usage
+### Step 7: Open the app
 
-### Viewing Tickets
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8080
+- **Qdrant UI**: http://localhost:6333/dashboard
+- **Ollama**: http://localhost:11434
 
-1. Navigate to `http://localhost:3000`
+---
+
+## Using the AI Chat
+
+1. Go to **http://localhost:3000**
 2. Browse the list of tickets from Odoo
-3. Use filters and search to find specific tickets
-4. Click on any ticket to view details
+3. **Click on any ticket** to open its details
+4. On the right side you'll see the **GeoCat Compass Assistant** with these features:
 
-### AI Assistant Features
+| Feature | What it does |
+|---------|-------------|
+| **Chat** | Have a conversation about the ticket — ask questions, explore solutions |
+| **Analyze Cause** | AI analyzes the root cause based on the ticket and similar past issues |
+| **Suggested Reply** | Generates a customer-friendly email response |
+| **Solve Ticket** | Provides a comprehensive step-by-step solution with root cause, timeline, and follow-up |
 
-**In Ticket Details:**
-- **Chat**: Ask questions about the ticket
-- **Analyze Cause**: Get AI analysis of the issue
-- **Suggested Reply**: Generate customer-friendly responses
-- **Solve Ticket**: Get step-by-step solution using knowledge base
+### Example chat questions
 
-**Knowledge Base:**
-- Automatically queries resolved Odoo tickets for context
-- Provides AI with historical solutions
-- No manual knowledge management needed
+- *"What's the likely root cause of this issue?"*
+- *"How have we resolved similar tickets in the past?"*
+- *"Can you draft a response to the customer?"*
+- *"What priority should this be?"*
+- *"Are there any known workarounds?"*
+
+---
+
+## API Reference
+
+### Frontend API Routes (Next.js)
+
+| Method | Route | Description |
+|--------|-------|-------------|
+| `GET` | `/api/tickets` | List all tickets |
+| `GET` | `/api/tickets/[id]` | Get ticket details |
+| `POST` | `/api/tickets/[id]/chat` | Chat with AI about a ticket |
+| `POST` | `/api/tickets/[id]/solve` | Generate AI solution |
+| `POST` | `/api/tickets/[id]/ai-suggestions` | Get AI suggestions |
+| `GET` | `/api/odoo/knowledge` | Search knowledge base |
+| `POST` | `/api/qdrant/sync` | Trigger Qdrant sync |
+| `GET` | `/api/qdrant/status` | Check Qdrant status |
+
+### Backend REST API (Spring Boot)
+
+| Method | Route | Description |
+|--------|-------|-------------|
+| `GET` | `/api/helpdesk/tickets` | Query Odoo tickets |
+| `GET` | `/api/helpdesk/tickets/{id}` | Get specific ticket |
+| `PATCH` | `/api/helpdesk/tickets/{id}` | Update ticket |
+| `DELETE` | `/api/helpdesk/tickets/{id}` | Delete ticket |
+| `POST` | `/api/qdrant/sync` | Sync tickets → Qdrant |
+| `POST` | `/api/qdrant/search` | Semantic vector search |
+| `GET` | `/api/qdrant/status` | Qdrant collection info |
+
+---
 
 ## Technology Stack
 
-### Frontend
-- **Next.js 14** - React framework with App Router
-- **TypeScript** - Type safety
-- **Tailwind CSS** - Styling
-- **shadcn/ui** - UI components
-- **Lucide React** - Icons
+| Layer | Technology | Purpose |
+|-------|-----------|---------|
+| **Frontend** | Next.js 14, TypeScript, Tailwind CSS, shadcn/ui | UI & API routes |
+| **Backend** | Spring Boot 3.x, JPA/Hibernate, Lombok | REST API & data access |
+| **Database** | PostgreSQL | Odoo ticket data (source of truth) |
+| **Vector DB** | Qdrant | Semantic similarity search |
+| **AI** | Ollama + Llama3 | Chat, analysis, solutions |
+| **Embeddings** | Ollama + nomic-embed-text | Vector generation for Qdrant |
 
-### Backend
-- **Spring Boot 3.x** - Java backend framework
-- **PostgreSQL** - Odoo database
-- **Hibernate/JPA** - ORM
-- **Lombok** - Boilerplate reduction
+---
 
-### AI
-- **Ollama** - Local LLM runtime
-- **Llama3** - Language model
-
-## API Structure
-
-### Frontend API Routes
-- `GET /api/tickets` - List all tickets (proxies to backend)
-- `GET /api/tickets/[id]` - Get ticket details
-- `POST /api/tickets/[id]/chat` - Chat with AI about ticket
-- `POST /api/tickets/[id]/solve` - Generate AI solution
-- `POST /api/tickets/[id]/ai-suggestions` - Get AI suggestions
-- `GET /api/odoo/knowledge` - Search knowledge base
-
-### Backend REST API
-- `GET /api/helpdesk/tickets` - Query Odoo tickets
-- `GET /api/helpdesk/tickets/{id}` - Get specific ticket
-- `PATCH /api/helpdesk/tickets/{id}` - Update ticket
-- `DELETE /api/helpdesk/tickets/{id}` - Delete ticket
-
-## Schema Mapping
-
-The application maps Odoo's schema to a frontend-friendly format:
-
-| Odoo Field | Frontend Field | Description |
-|------------|---------------|-------------|
-| `name` | `subject` | Ticket title |
-| `kanbanState` | `status` | Ticket status |
-| `partnerName` | `customerName` | Customer name |
-| `partnerEmail` | `customerEmail` | Customer email |
-| `ticketRef` | `externalId` | Reference ID |
-| `createDate` | `createdAt` | Creation timestamp |
-| `stageId` | `category` | Stage/category |
-
-## Development
-
-### Project Structure
+## Project Structure
 
 ```
 GeoCatCompas/
 ├── src/
 │   ├── app/
-│   │   ├── api/           # Next.js API routes
-│   │   ├── tickets/       # Ticket UI pages
-│   │   └── page.tsx       # Home page
-│   ├── components/        # React components
+│   │   ├── api/                 # Next.js API routes
+│   │   │   ├── tickets/         # Ticket CRUD + AI endpoints
+│   │   │   ├── qdrant/          # Qdrant sync & status
+│   │   │   ├── knowledge/       # Knowledge base
+│   │   │   └── odoo/            # Odoo direct queries
+│   │   ├── tickets/             # Ticket UI pages
+│   │   └── page.tsx             # Home page
+│   ├── components/              # React components
 │   ├── lib/
-│   │   ├── ai.ts         # Ollama integration
-│   │   ├── backend.ts    # Backend API client
-│   │   └── odoo-direct.ts # Direct Odoo queries
-│   └── hooks/            # React hooks
+│   │   ├── ai.ts               # Ollama chat integration
+│   │   ├── backend.ts          # Backend API client
+│   │   ├── knowledge.ts        # Knowledge retrieval (Qdrant + fallback)
+│   │   ├── qdrant.ts           # Qdrant client library
+│   │   └── odoo-direct.ts      # Direct PostgreSQL queries (fallback)
+│   └── hooks/                   # React hooks
 ├── backend/
 │   └── src/main/java/com/geocat/compass/
-│       ├── controller/   # REST controllers
-│       ├── model/        # Entity models
-│       ├── repository/   # JPA repositories
-│       └── service/      # Business logic
-└── public/              # Static assets
+│       ├── config/
+│       │   └── QdrantConfig.java      # Qdrant client bean
+│       ├── controller/
+│       │   ├── HelpdeskTicketController.java
+│       │   └── QdrantController.java  # Sync, search, status
+│       ├── model/                     # JPA entities
+│       ├── repository/                # JPA repositories
+│       └── service/
+│           ├── EmbeddingService.java  # Ollama embeddings
+│           ├── HelpdeskTicketService.java
+│           └── QdrantService.java     # Vector DB operations
+└── public/                            # Static assets
 ```
 
-### Running Tests
-
-```bash
-# Frontend
-npm test
-
-# Backend
-cd backend
-mvn test
-```
+---
 
 ## Troubleshooting
 
-### "Ticket not found" errors
-- Ensure Spring Boot backend is running on port 8080
-- Check database connection in `application.properties`
-- Verify Odoo database has `helpdesk_ticket` table
+| Problem | Solution |
+|---------|----------|
+| **Tickets not loading** | Check backend is running on port 8080. Verify PostgreSQL credentials in `application.properties` |
+| **AI chat not responding** | Ensure Ollama is running: `curl http://localhost:11434`. Check llama3 is installed: `ollama list` |
+| **Qdrant sync fails** | Verify Qdrant is running: `curl http://localhost:6333`. Check `nomic-embed-text` model is pulled |
+| **Poor AI answers** | Run `curl -X POST http://localhost:8080/api/qdrant/sync` to refresh the vector index |
+| **"Ticket not found"** | Ensure the Odoo database has data in the `helpdesk_ticket` table |
 
-### AI features not working
-- Ensure Ollama is running: `ollama serve`
-- Check Ollama is accessible: `curl http://localhost:11434`
-- Verify llama3 model is installed: `ollama list`
-- Check `.env` has correct `OLLAMA_BASE_URL` and `OLLAMA_MODEL`
-
-### No tickets displaying
-- Check backend logs for database errors
-- Verify database credentials in `application.properties`
-- Ensure Odoo database has data in `helpdesk_ticket` table
-- Check frontend console for API errors
+---
 
 ## License
 
 [Add your license here]
-
-## Contributing
-
-[Add contributing guidelines here]

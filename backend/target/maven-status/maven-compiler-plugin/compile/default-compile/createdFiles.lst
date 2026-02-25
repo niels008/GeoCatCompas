@@ -1,3 +1,4 @@
+com/geocat/compass/config/QdrantConfig.class
 com/geocat/compass/model/Post.class
 com/geocat/compass/repository/ConversationRepository.class
 com/geocat/compass/controller/PostController.class
@@ -10,7 +11,10 @@ com/geocat/compass/model/User.class
 com/geocat/compass/model/Context.class
 com/geocat/compass/controller/ConversationController.class
 com/geocat/compass/controller/UserController.class
+com/geocat/compass/service/QdrantService.class
 com/geocat/compass/model/TicketResponse.class
+com/geocat/compass/controller/QdrantController.class
+com/geocat/compass/service/EmbeddingService.class
 com/geocat/compass/model/Message.class
 com/geocat/compass/repository/TicketResponseRepository.class
 com/geocat/compass/repository/ContextRepository.class
