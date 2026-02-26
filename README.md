@@ -7,7 +7,7 @@ An intelligent support ticket management system that integrates with Odoo helpde
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │                        User opens ticket                         │
-│                      http://localhost:3000                        │
+│                      http://localhost:3000                       │
 └──────────────────────┬───────────────────────────────────────────┘
                        ▼
 ┌──────────────────────────────────────────────────────────────────┐
@@ -26,12 +26,12 @@ An intelligent support ticket management system that integrates with Odoo helpde
          ▼                 ▼                    ▼
 ┌────────────────┐ ┌───────────────┐ ┌─────────────────────────────┐
 │  PostgreSQL    │ │    Qdrant     │ │         Ollama              │
-│  (Odoo DB)     │ │  (Vectors)   │ │  llama3 (chat)              │
-│  Port 5432     │ │  Port 6334   │ │  nomic-embed-text (vectors) │
-│                │ │              │ │  Port 11434                 │
-│  Source of     │ │  1,638+      │ │                             │
-│  truth for     │ │  ticket      │ │  Privacy-first, runs        │
-│  all tickets   │ │  embeddings  │ │  100% locally               │
+│  (Odoo DB)     │ │  (Vectors)    │ │  llama3 (chat)              │
+│  Port 5432     │ │  Port 6334    │ │  nomic-embed-text (vectors) │
+│                │ │               │ │  Port 11434                 │
+│  Source of     │ │  1,638+       │ │                             │
+│  truth for     │ │  ticket       │ │  Privacy-first, runs        │
+│  all tickets   │ │  embeddings   │ │  100% locally               │
 └────────────────┘ └───────────────┘ └─────────────────────────────┘
 ```
 
