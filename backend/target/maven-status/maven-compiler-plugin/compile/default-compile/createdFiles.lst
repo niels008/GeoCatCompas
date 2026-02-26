@@ -2,8 +2,13 @@ com/geocat/compass/config/QdrantConfig.class
 com/geocat/compass/model/Post.class
 com/geocat/compass/repository/ConversationRepository.class
 com/geocat/compass/controller/PostController.class
+com/geocat/compass/service/TicketService.class
 com/geocat/compass/repository/OdooMessageRepository.class
+com/geocat/compass/repository/HelpdeskTicketRepository.class
+com/geocat/compass/controller/TicketController.class
 com/geocat/compass/repository/TicketRepository.class
+com/geocat/compass/controller/HelpdeskTicketController.class
+com/geocat/compass/service/HelpdeskTicketService.class
 com/geocat/compass/service/UserService.class
 com/geocat/compass/repository/UserRepository.class
 com/geocat/compass/service/OdooService.class
@@ -11,6 +16,7 @@ com/geocat/compass/model/User.class
 com/geocat/compass/model/Context.class
 com/geocat/compass/controller/ConversationController.class
 com/geocat/compass/controller/UserController.class
+com/geocat/compass/model/HelpdeskTicket.class
 com/geocat/compass/service/QdrantService.class
 com/geocat/compass/model/TicketResponse.class
 com/geocat/compass/controller/QdrantController.class
