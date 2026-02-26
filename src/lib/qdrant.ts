@@ -35,6 +35,36 @@ export async function searchSimilarTickets(query: string, limit: number = 10): P
     }
 }
 
+export interface QdrantCodeSearchResult {
+    score: number
+    repoUrl: string
+    filePath: string
+    content: string
+    chunkIndex: number
+}
+
+/**
+ * Search for semantically similar code snippets using Qdrant vector search.
+ */
+export async function searchSimilarCode(query: string, limit: number = 5): Promise<QdrantCodeSearchResult[]> {
+    try {
+        const response = await backendFetch('/api/qdrant/search-code', {
+            method: 'POST',
+            body: JSON.stringify({ query, limit }),
+        })
+
+        if (!response.ok) {
+            throw new Error(`Qdrant code search failed: ${response.status}`)
+        }
+
+        const data = await response.json()
+        return data.results || []
+    } catch (error) {
+        console.error('Qdrant code search failed:', error)
+        throw error
+    }
+}
+
 /**
  * Trigger a full sync of tickets from PostgreSQL to Qdrant.
  */

@@ -25,6 +25,7 @@ public class QdrantService {
 
     private static final Logger log = LoggerFactory.getLogger(QdrantService.class);
     private static final String COLLECTION_NAME = "tickets";
+    private static final String CODE_COLLECTION_NAME = "code_context";
 
     @Autowired
     private QdrantClient qdrantClient;
@@ -55,10 +56,34 @@ public class QdrantService {
                     Collections.VectorParams.newBuilder()
                             .setDistance(Collections.Distance.Cosine)
                             .setSize(embeddingDimension)
-                            .build()
-            ).get();
+                            .build())
+                    .get();
 
             log.info("Created Qdrant collection '{}'", COLLECTION_NAME);
+        }
+    }
+
+    /**
+     * Initialize the code context collection in Qdrant if it doesn't exist.
+     */
+    public void initCodeCollection() throws ExecutionException, InterruptedException, IOException {
+        try {
+            qdrantClient.getCollectionInfoAsync(CODE_COLLECTION_NAME).get();
+            log.info("Qdrant collection '{}' already exists", CODE_COLLECTION_NAME);
+        } catch (ExecutionException e) {
+            if (embeddingDimension == 0) {
+                embeddingDimension = embeddingService.getEmbeddingDimension();
+            }
+            log.info("Creating Qdrant collection '{}' with {} dimensions", CODE_COLLECTION_NAME, embeddingDimension);
+
+            qdrantClient.createCollectionAsync(CODE_COLLECTION_NAME,
+                    Collections.VectorParams.newBuilder()
+                            .setDistance(Collections.Distance.Cosine)
+                            .setSize(embeddingDimension)
+                            .build())
+                    .get();
+
+            log.info("Created Qdrant collection '{}'", CODE_COLLECTION_NAME);
         }
     }
 
@@ -92,9 +117,43 @@ public class QdrantService {
     }
 
     /**
+     * Upsert a code file chunk into Qdrant.
+     */
+    public void saveCodeContext(String repoUrl, String filePath, String chunkContent, List<Double> embeddingDouble,
+            int chunkIndex) throws Exception {
+        initCodeCollection();
+
+        List<Float> embedding = new ArrayList<>();
+        for (Double d : embeddingDouble) {
+            embedding.add(d.floatValue());
+        }
+
+        Map<String, JsonWithInt.Value> payload = new HashMap<>();
+        payload.put("repoUrl", value(repoUrl));
+        payload.put("filePath", value(filePath));
+        payload.put("content", value(chunkContent));
+        payload.put("chunkIndex", value(chunkIndex));
+
+        // Generate a deterministic or random ID here. We'll use a UUID based on
+        // url+path+index for idempotency
+        String uniqueIdStr = repoUrl + filePath + chunkIndex;
+        UUID uuid = UUID.nameUUIDFromBytes(uniqueIdStr.getBytes());
+
+        Points.PointStruct point = Points.PointStruct.newBuilder()
+                .setId(id(uuid))
+                .setVectors(vectors(embedding))
+                .putAllPayload(payload)
+                .build();
+
+        qdrantClient.upsertAsync(CODE_COLLECTION_NAME, List.of(point)).get();
+        log.debug("Upserted code chunk {} for file {}", chunkIndex, filePath);
+    }
+
+    /**
      * Search for semantically similar tickets.
      */
-    public List<Map<String, Object>> searchSimilar(String queryText, int limit) throws IOException, ExecutionException, InterruptedException {
+    public List<Map<String, Object>> searchSimilar(String queryText, int limit)
+            throws IOException, ExecutionException, InterruptedException {
         List<Float> queryEmbedding = embeddingService.generateEmbedding(queryText);
 
         List<Points.ScoredPoint> results = qdrantClient.queryAsync(
@@ -105,10 +164,9 @@ public class QdrantService {
                         .setWithPayload(
                                 Points.WithPayloadSelector.newBuilder()
                                         .setEnable(true)
-                                        .build()
-                        )
-                        .build()
-        ).get();
+                                        .build())
+                        .build())
+                .get();
 
         List<Map<String, Object>> similar = new ArrayList<>();
         for (Points.ScoredPoint scored : results) {
@@ -123,6 +181,42 @@ public class QdrantService {
             entry.put("kanbanState", getPayloadString(scored, "kanbanState"));
             entry.put("stageId", getPayloadLong(scored, "stageId"));
             entry.put("ticketRef", getPayloadString(scored, "ticketRef"));
+            similar.add(entry);
+        }
+
+        return similar;
+    }
+
+    /**
+     * Search for semantically similar code context.
+     */
+    public List<Map<String, Object>> searchSimilarCode(String queryText, int limit)
+            throws IOException, ExecutionException, InterruptedException {
+        // Just call init to make sure it exists, doesn't hurt.
+        initCodeCollection();
+
+        List<Float> queryEmbedding = embeddingService.generateEmbedding(queryText);
+
+        List<Points.ScoredPoint> results = qdrantClient.queryAsync(
+                Points.QueryPoints.newBuilder()
+                        .setCollectionName(CODE_COLLECTION_NAME)
+                        .setQuery(nearest(queryEmbedding))
+                        .setLimit(limit)
+                        .setWithPayload(
+                                Points.WithPayloadSelector.newBuilder()
+                                        .setEnable(true)
+                                        .build())
+                        .build())
+                .get();
+
+        List<Map<String, Object>> similar = new ArrayList<>();
+        for (Points.ScoredPoint scored : results) {
+            Map<String, Object> entry = new HashMap<>();
+            entry.put("score", scored.getScore());
+            entry.put("repoUrl", getPayloadString(scored, "repoUrl"));
+            entry.put("filePath", getPayloadString(scored, "filePath"));
+            entry.put("content", getPayloadString(scored, "content"));
+            entry.put("chunkIndex", getPayloadLong(scored, "chunkIndex"));
             similar.add(entry);
         }
 

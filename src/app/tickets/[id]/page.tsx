@@ -71,7 +71,7 @@ export default function TicketDetailPage() {
   const [activeTab, setActiveTab] = useState<'info' | 'chat'>('info')
 
   // Chat state
-  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'assistant', content: string }>>([])
+  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'assistant', content: string, codeCitations?: string[] }>>([])
   const [chatInput, setChatInput] = useState('')
   const [isChatLoading, setIsChatLoading] = useState(false)
   const chatScrollRef = useRef<HTMLDivElement>(null)
@@ -129,7 +129,7 @@ export default function TicketDetailPage() {
       const data = await response.json()
 
       if (data.success) {
-        setChatMessages(prev => [...prev, { role: 'assistant', content: data.response }])
+        setChatMessages(prev => [...prev, { role: 'assistant', content: data.response, codeCitations: data.codeContextUsed }])
         // Refresh ticket to get new AI responses
         loadTicket()
       } else {
@@ -515,6 +515,22 @@ export default function TicketDetailPage() {
                               >
                                 {msg.content}
                               </ReactMarkdown>
+
+                              {msg.codeCitations && msg.codeCitations.length > 0 && (
+                                <div className="mt-3 pt-3 border-t border-border/50">
+                                  <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase mb-2 flex items-center gap-1">
+                                    <Sparkles className="h-3 w-3" />
+                                    Referenced Source Code
+                                  </p>
+                                  <div className="flex flex-wrap gap-1">
+                                    {Array.from(new Set(msg.codeCitations)).map((citation, i) => (
+                                      <Badge key={i} variant="secondary" className="text-[10px] font-mono bg-primary/5 text-primary-foreground/80 border-primary/20">
+                                        {citation.split('/').pop() || citation}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           )}
                           <p className={`text-[9px] mt-1.5 opacity-60 ${msg.role === 'user' ? 'text-right' : ''}`}>

@@ -26,13 +26,11 @@ public class QdrantController {
             return ResponseEntity.ok(Map.of(
                     "success", true,
                     "synced", synced,
-                    "message", "Successfully synced " + synced + " tickets to Qdrant"
-            ));
+                    "message", "Successfully synced " + synced + " tickets to Qdrant"));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of(
                     "success", false,
-                    "error", e.getMessage()
-            ));
+                    "error", e.getMessage()));
         }
     }
 
@@ -47,21 +45,44 @@ public class QdrantController {
 
             if (query == null || query.isBlank()) {
                 return ResponseEntity.badRequest().body(Map.of(
-                        "error", "Query is required"
-                ));
+                        "error", "Query is required"));
             }
 
             List<Map<String, Object>> results = qdrantService.searchSimilar(query, limit);
             return ResponseEntity.ok(Map.of(
                     "success", true,
                     "results", results,
-                    "count", results.size()
-            ));
+                    "count", results.size()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of(
                     "success", false,
-                    "error", e.getMessage()
-            ));
+                    "error", e.getMessage()));
+        }
+    }
+
+    /**
+     * Search for semantically similar code context using vector search.
+     */
+    @PostMapping("/search-code")
+    public ResponseEntity<Map<String, Object>> searchCode(@RequestBody Map<String, Object> request) {
+        try {
+            String query = (String) request.get("query");
+            int limit = request.containsKey("limit") ? ((Number) request.get("limit")).intValue() : 5;
+
+            if (query == null || query.isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "error", "Query is required"));
+            }
+
+            List<Map<String, Object>> results = qdrantService.searchSimilarCode(query, limit);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "results", results,
+                    "count", results.size()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "success", false,
+                    "error", e.getMessage()));
         }
     }
 

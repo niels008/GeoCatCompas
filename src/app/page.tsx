@@ -52,7 +52,8 @@ import {
   AlertTriangle,
   X,
   Cloud,
-  BookOpen
+  BookOpen,
+  Github
 } from 'lucide-react'
 
 interface Ticket {
@@ -404,6 +405,10 @@ export default function SupportTicketApp() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => router.push('/github')} className="gap-2">
+              <Github className="h-4 w-4" />
+              GitHub Context
+            </Button>
             <Button variant="outline" onClick={() => {
               loadKnowledge()
               setIsKnowledgeOpen(true)
