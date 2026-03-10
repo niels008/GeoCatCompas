@@ -17,8 +17,8 @@ public class HelpdeskTicketController {
 
     @GetMapping
     public List<HelpdeskTicket> getAllTickets(
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String priority) {
+            @RequestParam(value = "status", required = false) String status,
+            @RequestParam(value = "priority", required = false) String priority) {
 
         if (status != null && !status.equals("all")) {
             return helpdeskTicketService.findByKanbanState(status);
@@ -32,7 +32,7 @@ public class HelpdeskTicketController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<HelpdeskTicket> getTicketById(@PathVariable Integer id) {
+    public ResponseEntity<HelpdeskTicket> getTicketById(@PathVariable("id") Integer id) {
         return helpdeskTicketService.findById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -44,7 +44,8 @@ public class HelpdeskTicketController {
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<HelpdeskTicket> updateTicket(@PathVariable Integer id, @RequestBody HelpdeskTicket updates) {
+    public ResponseEntity<HelpdeskTicket> updateTicket(@PathVariable("id") Integer id,
+            @RequestBody HelpdeskTicket updates) {
         return helpdeskTicketService.findById(id)
                 .map(ticket -> {
                     if (updates.getName() != null)
@@ -65,7 +66,7 @@ public class HelpdeskTicketController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTicket(@PathVariable Integer id) {
+    public ResponseEntity<Void> deleteTicket(@PathVariable("id") Integer id) {
         helpdeskTicketService.deleteById(id);
         return ResponseEntity.noContent().build();
     }

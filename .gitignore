@@ -59,3 +59,6 @@ db/*.db-journal
 
 # Prisma
 node_modules/.prisma
+
+# Java
+*.class

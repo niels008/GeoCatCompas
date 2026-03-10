@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { backendFetch } from '@/lib/backend'
 import { generateChatCompletion, ChatMessage } from '@/lib/ai'
 import { getKnowledgeContents } from '@/lib/knowledge'
+import { searchSimilarCode } from '@/lib/qdrant'
 
 export async function POST(
   request: NextRequest,
@@ -67,6 +68,23 @@ export async function POST(
       console.error('Error fetching knowledge:', error)
     }
 
+    // Gather codebase context based on current user message
+    let sourceCodeContext = ''
+    let sourceCodeEntries: any[] = []
+    try {
+      const codeResults = await searchSimilarCode(message, 5)
+      sourceCodeEntries = codeResults || []
+
+      if (sourceCodeEntries.length > 0) {
+        sourceCodeContext = `\n\n=== SOURCE CODE EXPERTISE (${sourceCodeEntries.length} relevant files) ===\n\n`
+        sourceCodeEntries.forEach((code) => {
+          sourceCodeContext += `File: ${code.filePath}\nRepository: ${code.repoUrl}\nContent:\n\`\`\`\n${code.content}\n\`\`\`\n\n`
+        })
+      }
+    } catch (error) {
+      console.error('Error fetching code context:', error)
+    }
+
     // Build system prompt with ticket context
     const systemPrompt = `You are an expert customer support specialist helping to solve support tickets. Your role is to work collaboratively with the support agent to understand the problem and find the best solution. Use the knowledge base below to guide your answers.
 
@@ -82,6 +100,7 @@ Created: ${ticket.createdAt}
 ---
 
 ${knowledgeContext}
+${sourceCodeContext}
 
 YOUR APPROACH:
 1. Listen carefully to the support agent's questions and concerns
@@ -153,7 +172,8 @@ FORMATTING RULES:
     return NextResponse.json({
       success: true,
       response,
-      knowledgeUsed: knowledgeEntries.length
+      knowledgeUsed: knowledgeEntries.length,
+      codeContextUsed: sourceCodeEntries.map(c => c.filePath)
     })
   } catch (error) {
     console.error('Error in chat:', error)
