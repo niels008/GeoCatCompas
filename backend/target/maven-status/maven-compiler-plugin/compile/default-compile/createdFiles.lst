@@ -1,32 +1,3 @@
-<<<<<<< HEAD
-com\geocat\compass\controller\OdooController.class
-com\geocat\compass\repository\TicketRepository.class
-com\geocat\compass\repository\ConversationRepository.class
-com\geocat\compass\service\OdooService.class
-com\geocat\compass\model\OdooConfig.class
-com\geocat\compass\controller\UserController.class
-com\geocat\compass\repository\PostRepository.class
-com\geocat\compass\repository\OdooMessageRepository.class
-com\geocat\compass\repository\OdooConfigRepository.class
-com\geocat\compass\model\Conversation.class
-com\geocat\compass\model\User.class
-com\geocat\compass\model\Post.class
-com\geocat\compass\model\Message.class
-com\geocat\compass\service\PostService.class
-com\geocat\compass\repository\MessageRepository.class
-com\geocat\compass\controller\ConversationController.class
-com\geocat\compass\controller\PostController.class
-com\geocat\compass\model\OdooMessage.class
-com\geocat\compass\model\Context.class
-com\geocat\compass\model\TicketResponse.class
-com\geocat\compass\CompassApplication.class
-com\geocat\compass\service\UserService.class
-com\geocat\compass\service\ConversationService.class
-com\geocat\compass\model\Ticket.class
-com\geocat\compass\repository\ContextRepository.class
-com\geocat\compass\repository\UserRepository.class
-com\geocat\compass\repository\TicketResponseRepository.class
-=======
 com/geocat/compass/config/QdrantConfig.class
 com/geocat/compass/model/Post.class
 com/geocat/compass/repository/ConversationRepository.class
@@ -61,6 +32,7 @@ com/geocat/compass/model/OdooConfig.class
 com/geocat/compass/repository/MessageRepository.class
 com/geocat/compass/controller/OdooController.class
 com/geocat/compass/model/OdooMessage.class
+com/geocat/compass/config/WebMvcConfig.class
 com/geocat/compass/model/Ticket.class
 com/geocat/compass/repository/PostRepository.class
 com/geocat/compass/CompassApplication.class
@@ -68,4 +40,3 @@ com/geocat/compass/service/PostService.class
 com/geocat/compass/repository/OdooConfigRepository.class
 com/geocat/compass/model/Conversation.class
 com/geocat/compass/service/ConversationService.class
->>>>>>> a888ff87c62494dc18c20008e9ef586593119369

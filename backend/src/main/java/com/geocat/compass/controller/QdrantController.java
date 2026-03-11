@@ -10,7 +10,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/qdrant")
-@CrossOrigin(origins = "*")
 public class QdrantController {
 
     @Autowired
@@ -80,6 +79,7 @@ public class QdrantController {
                     "results", results,
                     "count", results.size()));
         } catch (Exception e) {
+            e.printStackTrace();
             return ResponseEntity.internalServerError().body(Map.of(
                     "success", false,
                     "error", e.getMessage()));
