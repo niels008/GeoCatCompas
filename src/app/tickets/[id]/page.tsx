@@ -483,9 +483,9 @@ export default function TicketDetailPage() {
               </div>
 
               <div className="flex-1 relative min-h-0">
-                <ScrollArea className="absolute inset-0 p-4">
-                <div ref={chatScrollRef} className="space-y-4">
-                  {chatMessages.length === 0 ? (
+                <ScrollArea className="h-full w-full">
+                  <div ref={chatScrollRef} className="p-4 space-y-4">
+                    {chatMessages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-10 text-center space-y-4">
                       <div className="p-3 bg-primary/5 rounded-full">
                         <MessageSquare className="h-6 w-6 text-primary/50" />
