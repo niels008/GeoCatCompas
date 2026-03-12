@@ -39,4 +39,16 @@ public class GithubRepositoryController {
         githubSyncService.syncRepository(id);
         return ResponseEntity.accepted().body(Map.of("message", "Sync started in the background"));
     }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<Map<String, String>> cancelSync(@PathVariable Long id) {
+        githubSyncService.cancelSync(id);
+        return ResponseEntity.ok(Map.of("message", "Cancellation requested"));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteRepository(@PathVariable Long id) {
+        boolean deleted = githubSyncService.deleteRepository(id);
+        return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
 }

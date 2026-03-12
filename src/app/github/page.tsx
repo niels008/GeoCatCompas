@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { RefreshCw, Github, Plus, AlertCircle, CheckCircle2, Clock } from "lucide-react"
+import { RefreshCw, Github, Plus, AlertCircle, CheckCircle2, Clock, XCircle, Trash2, ArrowLeft } from "lucide-react"
 
 interface GithubRepository {
     id: number
@@ -17,6 +18,7 @@ interface GithubRepository {
 }
 
 export default function GithubSettingsPage() {
+    const router = useRouter()
     const [repositories, setRepositories] = useState<GithubRepository[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [isAdding, setIsAdding] = useState(false)
@@ -89,6 +91,29 @@ export default function GithubSettingsPage() {
         }
     }
 
+    const handleCancelSync = async (id: number) => {
+        try {
+            await fetch(`http://localhost:8080/api/github/repositories/${id}/cancel`, {
+                method: 'POST',
+            })
+            await fetchRepositories()
+        } catch (err) {
+            console.error('Failed to cancel sync:', err)
+        }
+    }
+
+    const handleDeleteRepository = async (id: number, url: string) => {
+        if (!confirm(`Remove "${url}" from connected repositories?\n\nThis will delete the repository and any synced data.`)) return
+        try {
+            await fetch(`http://localhost:8080/api/github/repositories/${id}`, {
+                method: 'DELETE',
+            })
+            await fetchRepositories()
+        } catch (err) {
+            console.error('Failed to delete repository:', err)
+        }
+    }
+
     const getStatusIcon = (status: string) => {
         switch (status) {
             case 'COMPLETED':
@@ -105,6 +130,15 @@ export default function GithubSettingsPage() {
     return (
         <div className="container mx-auto p-6 max-w-5xl space-y-8">
             <div>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => router.push('/')}
+                    className="mb-4 -ml-2 gap-2 text-muted-foreground hover:text-foreground"
+                >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to Home
+                </Button>
                 <h1 className="text-3xl font-bold tracking-tight">GitHub Integration</h1>
                 <p className="text-muted-foreground mt-2">
                     Connect your GitHub repositories to provide code context for the AI Copilot.
@@ -213,15 +247,37 @@ export default function GithubSettingsPage() {
                                                 }
                                             </TableCell>
                                             <TableCell className="text-right">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => handleSync(repo.id)}
-                                                    disabled={repo.syncStatus === 'SYNCING'}
-                                                >
-                                                    <RefreshCw className={`w-4 h-4 mr-2 ${repo.syncStatus === 'SYNCING' ? 'animate-spin' : ''}`} />
-                                                    Sync
-                                                </Button>
+                                                <div className="flex items-center justify-end gap-2">
+                                                    {repo.syncStatus === 'SYNCING' ? (
+                                                        <Button
+                                                            variant="destructive"
+                                                            size="sm"
+                                                            onClick={() => handleCancelSync(repo.id)}
+                                                        >
+                                                            <XCircle className="w-4 h-4 mr-2" />
+                                                            Cancel
+                                                        </Button>
+                                                    ) : (
+                                                        <>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => handleSync(repo.id)}
+                                                            >
+                                                                <RefreshCw className="w-4 h-4 mr-2" />
+                                                                {repo.syncStatus === 'FAILED' || repo.syncStatus === 'PENDING' ? 'Try Again' : 'Sync'}
+                                                            </Button>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                                                onClick={() => handleDeleteRepository(repo.id, repo.url)}
+                                                            >
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </Button>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </TableCell>
                                         </TableRow>
                                     ))}

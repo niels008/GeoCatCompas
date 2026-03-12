@@ -22,7 +22,6 @@ com/geocat/compass/model/HelpdeskTicket.class
 com/geocat/compass/service/QdrantService.class
 com/geocat/compass/model/TicketResponse.class
 com/geocat/compass/controller/QdrantController.class
-com/geocat/compass/service/GithubSyncService.class
 com/geocat/compass/service/EmbeddingService.class
 com/geocat/compass/controller/GithubRepositoryController.class
 com/geocat/compass/model/Message.class
