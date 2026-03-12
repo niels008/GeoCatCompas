@@ -244,7 +244,7 @@ export default function TicketDetailPage() {
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button
               variant="ghost"
@@ -281,13 +281,12 @@ export default function TicketDetailPage() {
       </header>
 
       {/* Main Content - Side by Side Layout */}
-      <main className="flex-1 overflow-hidden">
-        <div className="container mx-auto h-full max-w-[1600px] p-4 lg:p-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
+      <main className="flex-1">
+        <div className="w-full px-4 lg:px-6 py-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
             {/* Left Column - Ticket Info (70%) */}
-            <div className="lg:col-span-8 flex flex-col gap-6 overflow-hidden">
-              <ScrollArea className="flex-1">
+            <div className="lg:col-span-8 space-y-6">
                 <div className="space-y-6 pr-4 pb-6">
                   {/* Ticket Summary Card */}
                   <Card className="p-6">
@@ -357,8 +356,30 @@ export default function TicketDetailPage() {
                     </h3>
                     <div className="bg-muted/10 p-4 rounded-xl border">
                       <div className="text-sm prose prose-sm max-w-none dark:prose-invert">
-                        <ReactMarkdown>
-                          {ticket.description.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n\n').replace(/<[^>]*>/g, '')}
+                        <ReactMarkdown
+                          components={{
+                            a: ({ node, ...props }) => (
+                              <a
+                                {...props}
+                                className="text-primary underline font-medium hover:text-primary/80 break-all transition-colors"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              />
+                            ),
+                            p: ({ children }) => <p className="mb-4 last:mb-0 leading-relaxed">{children}</p>,
+                            strong: ({ children }) => <span className="font-bold text-foreground">{children}</span>,
+                            code: ({ children }) => <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono">{children}</code>
+                          }}
+                        >
+                          {ticket.description
+                            .replace(/<br\s*\/?>/gi, '\n')
+                            .replace(/<p[^>]*>/gi, '')
+                            .replace(/<\/p>/gi, '\n\n')
+                            .replace(/<a\s+(?:[^>]*?\s+)?href="([^"]*)"[^>]*>(.*?)<\/a>/gi, '[$2]($1)')
+                            .replace(/<strong[^>]*>(.*?)<\/strong>/gi, '**$1**')
+                            .replace(/<b[^>]*>(.*?)<\/b>/gi, '**$1**')
+                            .replace(/<[^>]*>/g, '') // Strip remaining tags
+                          }
                         </ReactMarkdown>
                       </div>
                     </div>
@@ -449,12 +470,11 @@ export default function TicketDetailPage() {
                     </div>
                   </div>
                 </div>
-              </ScrollArea>
             </div>
 
-            {/* Right Column - AI Chat (30%) */}
-            <div className="lg:col-span-4 flex flex-col h-full bg-muted/10 rounded-2xl border overflow-hidden">
-              <div className="p-4 border-b bg-background flex items-center justify-between">
+            {/* Right Column - AI Chat (30%) - STICKY */}
+            <div className="lg:col-span-4 sticky top-20 h-[calc(100vh-100px)] flex flex-col bg-muted/10 rounded-2xl border overflow-hidden shadow-sm">
+              <div className="p-4 border-b bg-background flex items-center justify-between shadow-sm z-10">
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
                   <h3 className="font-bold text-sm">GeoCat Compass Assistant</h3>
@@ -462,7 +482,8 @@ export default function TicketDetailPage() {
                 <Badge variant="outline" className="text-[10px]">Context Aware</Badge>
               </div>
 
-              <ScrollArea className="flex-1 p-4 h-full">
+              <div className="flex-1 relative min-h-0">
+                <ScrollArea className="absolute inset-0 p-4">
                 <div ref={chatScrollRef} className="space-y-4">
                   {chatMessages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-10 text-center space-y-4">
@@ -553,6 +574,7 @@ export default function TicketDetailPage() {
                   )}
                 </div>
               </ScrollArea>
+              </div>
 
               <div className="p-4 bg-background border-t">
                 <div className="relative">
