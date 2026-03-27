@@ -682,7 +682,7 @@ export default function TicketDetailPage() {
                     className="pr-12 h-11 text-sm rounded-xl focus-visible:ring-primary shadow-sm"
                   />
                   <Button
-                    onClick={sendChatMessage}
+                    onClick={() => sendChatMessage()}
                     disabled={!chatInput.trim() || isChatLoading}
                     size="icon"
                     className="absolute right-1.5 top-1.5 h-8 w-8 rounded-lg"
