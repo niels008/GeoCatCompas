@@ -37,6 +37,7 @@
 /Users/nielsdebont/Downloads/gitttttttttt/GeoCatCompas/backend/src/main/java/com/geocat/compass/model/Context.java
 /Users/nielsdebont/Downloads/gitttttttttt/GeoCatCompas/backend/src/main/java/com/geocat/compass/controller/QdrantController.java
 /Users/nielsdebont/Downloads/gitttttttttt/GeoCatCompas/backend/src/main/java/com/geocat/compass/service/TicketService.java
+/Users/nielsdebont/Downloads/gitttttttttt/GeoCatCompas/backend/src/main/java/com/geocat/compass/controller/HealthController.java
 /Users/nielsdebont/Downloads/gitttttttttt/GeoCatCompas/backend/src/main/java/com/geocat/compass/repository/PostRepository.java
 /Users/nielsdebont/Downloads/gitttttttttt/GeoCatCompas/backend/src/main/java/com/geocat/compass/service/QdrantService.java
 /Users/nielsdebont/Downloads/gitttttttttt/GeoCatCompas/backend/src/main/java/com/geocat/compass/repository/HelpdeskTicketRepository.java

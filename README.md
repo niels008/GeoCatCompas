@@ -39,7 +39,7 @@ An intelligent support ticket management system that integrates with Odoo helpde
 
 When you chat about a ticket, this happens:
 
-1. You type a question (e.g., *"What could cause this issue?"*)
+1. You type a question (e.g., _"What could cause this issue?"_)
 2. The system fetches the ticket's subject + description
 3. **Qdrant** searches for the most semantically similar resolved tickets
 4. Those similar tickets are injected as context into the prompt
@@ -52,14 +52,14 @@ When you chat about a ticket, this happens:
 
 ## Prerequisites
 
-| Dependency | Version | Purpose |
-|------------|---------|---------|
-| **Node.js** | 18+ | Next.js frontend |
-| **Java** | 17+ | Spring Boot backend |
-| **Maven** | 3.6+ | Java build tool |
-| **PostgreSQL** | Any | Odoo database |
-| **Docker** | Any | Run Qdrant container |
-| **Ollama** | Latest | Local AI models |
+| Dependency     | Version | Purpose              |
+| -------------- | ------- | -------------------- |
+| **Node.js**    | 18+     | Next.js frontend     |
+| **Java**       | 17+     | Spring Boot backend  |
+| **Maven**      | 3.6+    | Java build tool      |
+| **PostgreSQL** | Any     | Odoo database        |
+| **Docker**     | Any     | Run Qdrant container |
+| **Ollama**     | Latest  | Local AI models      |
 
 ---
 
@@ -88,6 +88,7 @@ docker run -d --name qdrant -p 6333:6333 -p 6334:6334 qdrant/qdrant:latest
 ### Step 3: Configure the backend
 
 Edit `backend/src/main/resources/application.properties`:
+
 ```properties
 # Odoo PostgreSQL Database
 spring.datasource.url=jdbc:postgresql://localhost:5432/odoo
@@ -142,20 +143,20 @@ This reads all tickets from PostgreSQL, generates vector embeddings via Ollama, 
 3. **Click on any ticket** to open its details
 4. On the right side you'll see the **GeoCat Compass Assistant** with these features:
 
-| Feature | What it does |
-|---------|-------------|
-| **Chat** | Have a conversation about the ticket — ask questions, explore solutions |
-| **Analyze Cause** | AI analyzes the root cause based on the ticket and similar past issues |
-| **Suggested Reply** | Generates a customer-friendly email response |
-| **Solve Ticket** | Provides a comprehensive step-by-step solution with root cause, timeline, and follow-up |
+| Feature             | What it does                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| **Chat**            | Have a conversation about the ticket — ask questions, explore solutions                 |
+| **Analyze Cause**   | AI analyzes the root cause based on the ticket and similar past issues                  |
+| **Suggested Reply** | Generates a customer-friendly email response                                            |
+| **Solve Ticket**    | Provides a comprehensive step-by-step solution with root cause, timeline, and follow-up |
 
 ### Example chat questions
 
-- *"What's the likely root cause of this issue?"*
-- *"How have we resolved similar tickets in the past?"*
-- *"Can you draft a response to the customer?"*
-- *"What priority should this be?"*
-- *"Are there any known workarounds?"*
+- _"What's the likely root cause of this issue?"_
+- _"How have we resolved similar tickets in the past?"_
+- _"Can you draft a response to the customer?"_
+- _"What priority should this be?"_
+- _"Are there any known workarounds?"_
 
 ---
 
@@ -163,41 +164,41 @@ This reads all tickets from PostgreSQL, generates vector embeddings via Ollama, 
 
 ### Frontend API Routes (Next.js)
 
-| Method | Route | Description |
-|--------|-------|-------------|
-| `GET` | `/api/tickets` | List all tickets |
-| `GET` | `/api/tickets/[id]` | Get ticket details |
-| `POST` | `/api/tickets/[id]/chat` | Chat with AI about a ticket |
-| `POST` | `/api/tickets/[id]/solve` | Generate AI solution |
-| `POST` | `/api/tickets/[id]/ai-suggestions` | Get AI suggestions |
-| `GET` | `/api/odoo/knowledge` | Search knowledge base |
-| `POST` | `/api/qdrant/sync` | Trigger Qdrant sync |
-| `GET` | `/api/qdrant/status` | Check Qdrant status |
+| Method | Route                              | Description                 |
+| ------ | ---------------------------------- | --------------------------- |
+| `GET`  | `/api/tickets`                     | List all tickets            |
+| `GET`  | `/api/tickets/[id]`                | Get ticket details          |
+| `POST` | `/api/tickets/[id]/chat`           | Chat with AI about a ticket |
+| `POST` | `/api/tickets/[id]/solve`          | Generate AI solution        |
+| `POST` | `/api/tickets/[id]/ai-suggestions` | Get AI suggestions          |
+| `GET`  | `/api/odoo/knowledge`              | Search knowledge base       |
+| `POST` | `/api/qdrant/sync`                 | Trigger Qdrant sync         |
+| `GET`  | `/api/qdrant/status`               | Check Qdrant status         |
 
 ### Backend REST API (Spring Boot)
 
-| Method | Route | Description |
-|--------|-------|-------------|
-| `GET` | `/api/helpdesk/tickets` | Query Odoo tickets |
-| `GET` | `/api/helpdesk/tickets/{id}` | Get specific ticket |
-| `PATCH` | `/api/helpdesk/tickets/{id}` | Update ticket |
-| `DELETE` | `/api/helpdesk/tickets/{id}` | Delete ticket |
-| `POST` | `/api/qdrant/sync` | Sync tickets → Qdrant |
-| `POST` | `/api/qdrant/search` | Semantic vector search |
-| `GET` | `/api/qdrant/status` | Qdrant collection info |
+| Method   | Route                        | Description            |
+| -------- | ---------------------------- | ---------------------- |
+| `GET`    | `/api/helpdesk/tickets`      | Query Odoo tickets     |
+| `GET`    | `/api/helpdesk/tickets/{id}` | Get specific ticket    |
+| `PATCH`  | `/api/helpdesk/tickets/{id}` | Update ticket          |
+| `DELETE` | `/api/helpdesk/tickets/{id}` | Delete ticket          |
+| `POST`   | `/api/qdrant/sync`           | Sync tickets → Qdrant  |
+| `POST`   | `/api/qdrant/search`         | Semantic vector search |
+| `GET`    | `/api/qdrant/status`         | Qdrant collection info |
 
 ---
 
 ## Technology Stack
 
-| Layer | Technology | Purpose |
-|-------|-----------|---------|
-| **Frontend** | Next.js 14, TypeScript, Tailwind CSS, shadcn/ui | UI & API routes |
-| **Backend** | Spring Boot 3.x, JPA/Hibernate, Lombok | REST API & data access |
-| **Database** | PostgreSQL | Odoo ticket data (source of truth) |
-| **Vector DB** | Qdrant | Semantic similarity search |
-| **AI** | Ollama + Llama3 | Chat, analysis, solutions |
-| **Embeddings** | Ollama + nomic-embed-text | Vector generation for Qdrant |
+| Layer          | Technology                                      | Purpose                            |
+| -------------- | ----------------------------------------------- | ---------------------------------- |
+| **Frontend**   | Next.js 14, TypeScript, Tailwind CSS, shadcn/ui | UI & API routes                    |
+| **Backend**    | Spring Boot 3.x, JPA/Hibernate, Lombok          | REST API & data access             |
+| **Database**   | PostgreSQL                                      | Odoo ticket data (source of truth) |
+| **Vector DB**  | Qdrant                                          | Semantic similarity search         |
+| **AI**         | Ollama + Llama3                                 | Chat, analysis, solutions          |
+| **Embeddings** | Ollama + nomic-embed-text                       | Vector generation for Qdrant       |
 
 ---
 
@@ -242,13 +243,13 @@ GeoCatCompas/
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---------|----------|
-| **Tickets not loading** | Check backend is running on port 8080. Verify PostgreSQL credentials in `application.properties` |
+| Problem                    | Solution                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Tickets not loading**    | Check backend is running on port 8080. Verify PostgreSQL credentials in `application.properties`  |
 | **AI chat not responding** | Ensure Ollama is running: `curl http://localhost:11434`. Check llama3 is installed: `ollama list` |
-| **Qdrant sync fails** | Verify Qdrant is running: `curl http://localhost:6333`. Check `nomic-embed-text` model is pulled |
-| **Poor AI answers** | Run `curl -X POST http://localhost:8080/api/qdrant/sync` to refresh the vector index |
-| **"Ticket not found"** | Ensure the Odoo database has data in the `helpdesk_ticket` table |
+| **Qdrant sync fails**      | Verify Qdrant is running: `curl http://localhost:6333`. Check `nomic-embed-text` model is pulled  |
+| **Poor AI answers**        | Run `curl -X POST http://localhost:8080/api/qdrant/sync` to refresh the vector index              |
+| **"Ticket not found"**     | Ensure the Odoo database has data in the `helpdesk_ticket` table                                  |
 
 ---
 

@@ -1,74 +1,69 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { backendFetch } from '@/lib/backend'
-import { getKnowledgeContents } from '@/lib/knowledge'
-import { generateChatCompletion } from '@/lib/ai'
+import { NextRequest, NextResponse } from 'next/server';
+import { backendFetch } from '@/lib/backend';
+import { getKnowledgeContents } from '@/lib/knowledge';
+import { generateChatCompletion } from '@/lib/ai';
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params
+    const { id } = await params;
 
     // Fetch ticket from backend
-    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`)
+    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`);
 
     if (!ticketResponse.ok) {
-      return NextResponse.json(
-        { error: 'Ticket not found' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     }
 
-    const ticket = await ticketResponse.json()
-
+    const ticket = await ticketResponse.json();
 
     // Fetch comprehensive knowledge from Odoo messages
-    let knowledgeContext = ''
-    let knowledgeCount = 0
+    let knowledgeContext = '';
+    let knowledgeCount = 0;
 
     try {
       // Get recent Odoo messages as knowledge
       const odooData = await getKnowledgeContents({
         limit: 50,
-        currentTicketId: ticket.id
-      })
+        currentTicketId: ticket.id,
+      });
 
       if (odooData.messages && odooData.messages.length > 0) {
-        knowledgeCount = odooData.messages.length
-        knowledgeContext = `\n\nRELEVANT KNOWLEDGE BASE (${knowledgeCount} messages from Odoo):\n\n`
+        knowledgeCount = odooData.messages.length;
+        knowledgeContext = `\n\nRELEVANT KNOWLEDGE BASE (${knowledgeCount} messages from Odoo):\n\n`;
 
         // Group messages by model/type for better organization
-        const groupedMessages: Record<string, any[]> = {}
+        const groupedMessages: Record<string, any[]> = {};
         odooData.messages.forEach((msg: any) => {
-          const key = msg.model || 'general'
+          const key = msg.model || 'general';
           if (!groupedMessages[key]) {
-            groupedMessages[key] = []
+            groupedMessages[key] = [];
           }
-          groupedMessages[key].push(msg)
-        })
+          groupedMessages[key].push(msg);
+        });
 
-        Object.entries(groupedMessages).slice(0, 3).forEach(([model, msgs], idx) => {
-          knowledgeContext += `\n=== ${model.toUpperCase()} MESSAGES ===\n`
-          msgs.slice(0, 5).forEach((msg: any, msgIdx) => {
-            knowledgeContext += `\n${msgIdx + 1}. ${msg.subject || 'No subject'}`
-            if (msg.author) {
-              knowledgeContext += `\n   From: ${msg.author} (${msg.authorEmail || ''})`
-            }
-            knowledgeContext += `\n   Date: ${new Date(msg.date).toLocaleDateString()}`
-            knowledgeContext += `\n   Content: ${msg.body.substring(0, 400)}...`
-            knowledgeContext += '\n'
-          })
-          knowledgeContext += '\n'
-        })
+        Object.entries(groupedMessages)
+          .slice(0, 3)
+          .forEach(([model, msgs], idx) => {
+            knowledgeContext += `\n=== ${model.toUpperCase()} MESSAGES ===\n`;
+            msgs.slice(0, 5).forEach((msg: any, msgIdx) => {
+              knowledgeContext += `\n${msgIdx + 1}. ${msg.subject || 'No subject'}`;
+              if (msg.author) {
+                knowledgeContext += `\n   From: ${msg.author} (${msg.authorEmail || ''})`;
+              }
+              knowledgeContext += `\n   Date: ${new Date(msg.date).toLocaleDateString()}`;
+              knowledgeContext += `\n   Content: ${msg.body.substring(0, 400)}...`;
+              knowledgeContext += '\n';
+            });
+            knowledgeContext += '\n';
+          });
 
         // Add message type distribution
-        knowledgeContext += `\n=== MESSAGE TYPES ===\n`
-        knowledgeContext += `Emails: ${odooData.stats?.messageTypes?.includes('email') ? 'Yes' : 'No'}\n`
-        knowledgeContext += `Comments: ${odooData.stats?.messageTypes?.includes('comment') ? 'Yes' : 'No'}\n`
+        knowledgeContext += `\n=== MESSAGE TYPES ===\n`;
+        knowledgeContext += `Emails: ${odooData.stats?.messageTypes?.includes('email') ? 'Yes' : 'No'}\n`;
+        knowledgeContext += `Comments: ${odooData.stats?.messageTypes?.includes('comment') ? 'Yes' : 'No'}\n`;
       }
     } catch (error) {
-      console.error('Error fetching knowledge:', error)
+      console.error('Error fetching knowledge:', error);
     }
 
     // Generate comprehensive solution
@@ -121,32 +116,32 @@ IMPORTANT:
 - If exact match found in knowledge, adapt that solution
 - Be specific and actionable in your steps
 - The solution should be comprehensive enough for a support agent to follow
-- Timeline should be realistic based on the issue type and priority`
+- Timeline should be realistic based on the issue type and priority`;
 
     // Generate comprehensive solution
     const response = await generateChatCompletion({
       messages: [
         {
           role: 'system',
-          content: `You are a customer support solution expert. Your job is to solve support tickets by using our knowledge base of historical Odoo messages and resolved issues. Always respond with valid JSON objects containing comprehensive, step-by-step solutions.`
+          content: `You are a customer support solution expert. Your job is to solve support tickets by using our knowledge base of historical Odoo messages and resolved issues. Always respond with valid JSON objects containing comprehensive, step-by-step solutions.`,
         },
         {
           role: 'user',
-          content: prompt
-        }
-      ]
-    })
+          content: prompt,
+        },
+      ],
+    });
 
     if (!response) {
-      throw new Error('No AI response generated')
+      throw new Error('No AI response generated');
     }
 
     // Try to parse JSON from response
-    let solutionData
+    let solutionData;
     try {
-      const jsonMatch = response.match(/\{[\s\S]*\}/)
-      const jsonString = jsonMatch ? jsonMatch[0] : response
-      solutionData = JSON.parse(jsonString)
+      const jsonMatch = response.match(/\{[\s\S]*\}/);
+      const jsonString = jsonMatch ? jsonMatch[0] : response;
+      solutionData = JSON.parse(jsonString);
     } catch (parseError) {
       // If JSON parsing fails, create structure from text
       solutionData = {
@@ -155,14 +150,14 @@ IMPORTANT:
           'Review the ticket details carefully',
           'Search knowledge base for similar issues',
           'Contact technical team if issue persists',
-          'Document the resolution'
+          'Document the resolution',
         ],
         warnings: ['AI response could not be parsed. Please regenerate.'],
         timeline: 'Contact support team',
         followUp: 'Review with team lead',
         relatedIssues: [],
-        confidence: 0.5
-      }
+        confidence: 0.5,
+      };
     }
 
     // Save comprehensive solution to database
@@ -182,16 +177,16 @@ IMPORTANT:
       success: true,
       solution: solutionData,
       knowledgeUsed: knowledgeCount,
-      message: `Generated solution using ${knowledgeCount} knowledge base entries`
-    })
+      message: `Generated solution using ${knowledgeCount} knowledge base entries`,
+    });
   } catch (error) {
-    console.error('Error solving ticket:', error)
+    console.error('Error solving ticket:', error);
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to generate solution'
+        error: error instanceof Error ? error.message : 'Failed to generate solution',
       },
-      { status: 500 }
-    )
+      { status: 500 },
+    );
   }
 }

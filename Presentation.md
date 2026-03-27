@@ -1,4 +1,5 @@
 # 🧭 GeoCat Compass
+
 ## AI-Powered Support Ticket System
 
 ---
@@ -12,17 +13,21 @@
 ## ✨ Key Features
 
 ### 1. 🤖 Privacy-First Local AI
+
 - **No Cloud Dependencies:** All AI processing happens locally using **Ollama**.
 - **Data Privacy:** Your sensitive customer tickets never leave your infrastructure.
 - **Models:** Uses `Llama 3` for reasoning & chat, and `nomic-embed-text` for vector embeddings.
 
 ### 2. 🧠 Smart Semantic Search
-- **Beyond Keywords:** Uses **Qdrant Vector Database** to find tickets that are *semantically related* even if they use completely different wording.
+
+- **Beyond Keywords:** Uses **Qdrant Vector Database** to find tickets that are _semantically related_ even if they use completely different wording.
 - **Example:** Searching "license activation problem" will successfully surface past tickets like "Moving license to a new computer".
 
 ### 3. 💬 The GeoCat Compass Assistant
+
 An AI companion right next to your tickets, capable of:
-- **Interactive Chat:** Ask specific questions about the ticket ("*Are there known workarounds?*", "*What priority should this be?*").
+
+- **Interactive Chat:** Ask specific questions about the ticket ("_Are there known workarounds?_", "_What priority should this be?_").
 - **Analyze Cause:** Instantly breaks down the root cause of a new issue based on past resolved tickets.
 - **Suggested Reply:** Drafts professional, customer-friendly email responses ready to send.
 - **Solve Ticket:** Provides end-to-end, step-by-step solutions with timelines and follow-ups.
@@ -34,14 +39,17 @@ An AI companion right next to your tickets, capable of:
 GeoCat Compass features a modern, responsive, and decoupled architecture:
 
 ### 🎨 Frontend Layer (Port 3000)
+
 - **Stack:** Next.js 14, TypeScript, React, Tailwind CSS, shadcn/ui.
 - **Role:** Delivers a fast, responsive UI for viewing tickets, utilizing filters, and interacting with the AI chat interface. Proxies requests to the backend layer.
 
 ### ⚙️ Backend API Layer (Port 8080)
+
 - **Stack:** Java Spring Boot 3.x, JPA/Hibernate.
 - **Role:** Handles core business logic, orchestrates AI generation and vector synchronization, and exposes reliable REST APIs for the Next.js frontend.
 
 ### 🗄️ Data & AI Layer
+
 - **Relational DB (PostgreSQL):** The source of truth, containing actual Odoo Helpdesk tickets. (Port 5432)
 - **Vector DB (Qdrant):** Stores vector embeddings of ticket subjects and descriptions for similarity search. (Port 6334)
 - **AI Engine (Ollama):** Generates embeddings for Qdrant and produces the final context-aware chat completions. (Port 11434)
@@ -51,16 +59,19 @@ GeoCat Compass features a modern, responsive, and decoupled architecture:
 ## 🏛️ Why GeoCat Compass is Perfect for Government Use
 
 ### 1. 🛡️ Absolute Data Sovereignty (Air-Gapped Ready)
+
 - **Zero Internet Requirement:** The AI models (Llama 3 and nomic-embed-text) run entirely locally on your infrastructure.
 - **No Cloud APIs:** Unlike ChatGPT or Claude, GeoCat Compass never sends a single byte of citizen data, internal memos, or support tickets to external servers. It can operate in a completely isolated, air-gapped network.
 - **Full Control:** You own the models, the vectors, and the answers.
 
 ### 2. 🔐 Uncompromising Security & Compliance
+
 - **GDPR & Strict Data Handling:** Meets the highest data protection standards natively, because the data never leaves your secure perimeter.
 - **Auditability:** Keep all records within your existing PostgreSQL databases. No black-box cloud interactions to monitor or audit.
 - **Reduced Attack Surface:** Eliminates vulnerabilities associated with third-party cloud integrations and API keys.
 
 ### 3. 💼 Operational Efficiency at Scale
+
 - **Institutional Knowledge Retention:** Automatically captures and surfaces insights from years of resolved tickets, ensuring critical knowledge isn't lost when personnel change.
 - **Consistent Public Service:** Standardizes responses and troubleshooting steps based on proven, government-approved solutions.
 - **Cost Predictability:** Fixed infrastructure costs. No unpredictable API billing based on token usage or cloud compute spikes.

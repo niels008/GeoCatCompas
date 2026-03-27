@@ -1,14 +1,14 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
 import {
   Dialog,
   DialogContent,
@@ -16,22 +16,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog'
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select'
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs'
-import { Label } from '@/components/ui/label'
-import { useToast } from '@/hooks/use-toast'
+} from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 import {
   Search,
   Plus,
@@ -53,131 +48,125 @@ import {
   X,
   Cloud,
   BookOpen,
-  Github
-} from 'lucide-react'
+  Github,
+} from 'lucide-react';
 
 interface Ticket {
-  id: string
-  externalId?: string
-  subject: string
-  description: string
-  status: string
-  priority: string
-  customerName?: string
-  customerEmail?: string
-  category?: string
-  createdAt: Date
-  updatedAt: Date
-  resolvedAt?: Date
-  aiResponses: TicketResponse[]
+  id: string;
+  externalId?: string;
+  subject: string;
+  description: string;
+  status: string;
+  priority: string;
+  customerName?: string;
+  customerEmail?: string;
+  category?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  resolvedAt?: Date;
+  aiResponses: TicketResponse[];
 }
 
 interface TicketResponse {
-  id: string
-  type: string
-  content: string
-  confidence?: number
-  isUsed: boolean
-  createdAt: Date
+  id: string;
+  type: string;
+  content: string;
+  confidence?: number;
+  isUsed: boolean;
+  createdAt: Date;
 }
 
 interface OdooConfig {
-  id: string
-  name: string
-  url: string
-  db: string
-  username: string
-  isActive: boolean
-  lastSync: Date | null
-  messages?: any[]
+  id: string;
+  name: string;
+  url: string;
+  db: string;
+  username: string;
+  isActive: boolean;
+  lastSync: Date | null;
+  messages?: any[];
 }
 
 export default function SupportTicketApp() {
-  const router = useRouter()
-  const { toast } = useToast()
-  const [tickets, setTickets] = useState<Ticket[]>([])
-  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [isImporting, setIsImporting] = useState(false)
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false)
+  const router = useRouter();
+  const { toast } = useToast();
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
   // Filters
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [priorityFilter, setPriorityFilter] = useState('all')
-  const [categoryFilter, setCategoryFilter] = useState('all')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // SQL Import state
-  const [dbType, setDbType] = useState<'mysql' | 'postgresql'>('mysql')
-  const [dbHost, setDbHost] = useState('')
-  const [dbPort, setDbPort] = useState('3306')
-  const [dbName, setDbName] = useState('')
-  const [dbUsername, setDbUsername] = useState('')
-  const [dbPassword, setDbPassword] = useState('')
-  const [sqlQuery, setSqlQuery] = useState('')
-  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false)
+  const [dbType, setDbType] = useState<'mysql' | 'postgresql'>('mysql');
+  const [dbHost, setDbHost] = useState('');
+  const [dbPort, setDbPort] = useState('3306');
+  const [dbName, setDbName] = useState('');
+  const [dbUsername, setDbUsername] = useState('');
+  const [dbPassword, setDbPassword] = useState('');
+  const [sqlQuery, setSqlQuery] = useState('');
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
 
   // Odoo state
-  const [odooConfigs, setOdooConfigs] = useState<OdooConfig[]>([])
-  const [isOdooDialogOpen, setIsOdooDialogOpen] = useState(false)
-  const [isSyncing, setIsSyncing] = useState(false)
-  const [odooUrl, setOdooUrl] = useState('')
-  const [odooDb, setOdooDb] = useState('')
-  const [odooUsername, setOdooUsername] = useState('')
-  const [odooPassword, setOdooPassword] = useState('')
-  const [odooConfigName, setOdooConfigName] = useState('')
+  const [odooConfigs, setOdooConfigs] = useState<OdooConfig[]>([]);
+  const [isOdooDialogOpen, setIsOdooDialogOpen] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [odooUrl, setOdooUrl] = useState('');
+  const [odooDb, setOdooDb] = useState('');
+  const [odooUsername, setOdooUsername] = useState('');
+  const [odooPassword, setOdooPassword] = useState('');
+  const [odooConfigName, setOdooConfigName] = useState('');
 
   // Knowledge browser state
-  const [isKnowledgeOpen, setIsKnowledgeOpen] = useState(false)
-  const [knowledgeMessages, setKnowledgeMessages] = useState<any[]>([])
-  const [isSolving, setIsSolving] = useState(false)
+  const [isKnowledgeOpen, setIsKnowledgeOpen] = useState(false);
+  const [knowledgeMessages, setKnowledgeMessages] = useState<any[]>([]);
+  const [isSolving, setIsSolving] = useState(false);
 
   useEffect(() => {
-    loadTickets()
-  }, [statusFilter, priorityFilter, categoryFilter])
+    loadTickets();
+  }, [statusFilter, priorityFilter, categoryFilter]);
 
   const loadTickets = async () => {
-    setIsLoading(true)
+    setIsLoading(true);
     try {
       const params = new URLSearchParams({
         status: statusFilter,
         priority: priorityFilter,
         category: categoryFilter,
-        limit: '100'
-      })
+        limit: '100',
+      });
 
-      const response = await fetch(`/api/tickets?${params}`)
-      const data = await response.json()
-      console.log('Loaded tickets:', data.tickets)
-      setTickets(data.tickets || [])
+      const response = await fetch(`/api/tickets?${params}`);
+      const data = await response.json();
+      console.log('Loaded tickets:', data.tickets);
+      setTickets(data.tickets || []);
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to load tickets'
-      })
+        description: 'Failed to load tickets',
+      });
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
-
-
-
-
-
-
+  };
 
   const importTickets = async () => {
     if (!dbHost || !dbName || !dbUsername || !sqlQuery) {
       toast({
         variant: 'destructive',
         title: 'Missing Required Fields',
-        description: 'Please fill in all database connection details and SQL query.'
-      })
-      return
+        description: 'Please fill in all database connection details and SQL query.',
+      });
+      return;
     }
 
-    setIsImporting(true)
+    setIsImporting(true);
 
     try {
       const response = await fetch('/api/tickets', {
@@ -190,204 +179,212 @@ export default function SupportTicketApp() {
           database: dbName,
           username: dbUsername,
           password: dbPassword,
-          sqlQuery
-        })
-      })
+          sqlQuery,
+        }),
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         toast({
           title: 'Tickets Imported Successfully',
-          description: `Imported ${data.imported} tickets.`
-        })
-        setIsImportDialogOpen(false)
-        loadTickets()
+          description: `Imported ${data.imported} tickets.`,
+        });
+        setIsImportDialogOpen(false);
+        loadTickets();
       } else {
-        throw new Error(data.error || 'Failed to import tickets')
+        throw new Error(data.error || 'Failed to import tickets');
       }
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Import Failed',
-        description: error instanceof Error ? error.message : 'Failed to import tickets'
-      })
+        description: error instanceof Error ? error.message : 'Failed to import tickets',
+      });
     } finally {
-      setIsImporting(false)
+      setIsImporting(false);
     }
-  }
+  };
 
   const generateAISuggestions = async (ticketId: string) => {
-    setIsGeneratingAI(true)
+    setIsGeneratingAI(true);
     try {
       const response = await fetch(`/api/tickets/${ticketId}/ai-suggestions`, {
-        method: 'POST'
-      })
+        method: 'POST',
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         toast({
           title: 'AI Suggestions Generated',
-          description: 'Successfully generated analysis, suggestions, and solutions.'
-        })
-        loadTickets()
+          description: 'Successfully generated analysis, suggestions, and solutions.',
+        });
+        loadTickets();
         if (selectedTicket?.id === ticketId) {
-          setSelectedTicket(prev => ({
+          setSelectedTicket((prev) => ({
             ...prev!,
-            aiResponses: [...data.responses, ...(prev?.aiResponses || [])]
-          }))
+            aiResponses: [...data.responses, ...(prev?.aiResponses || [])],
+          }));
         }
       } else {
-        throw new Error(data.error || 'Failed to generate AI suggestions')
+        throw new Error(data.error || 'Failed to generate AI suggestions');
       }
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'AI Generation Failed',
-        description: error instanceof Error ? error.message : 'Failed to generate AI suggestions'
-      })
+        description: error instanceof Error ? error.message : 'Failed to generate AI suggestions',
+      });
     } finally {
-      setIsGeneratingAI(false)
+      setIsGeneratingAI(false);
     }
-  }
+  };
 
   const updateTicketStatus = async (ticketId: string, status: string, priority?: string) => {
     try {
       const response = await fetch(`/api/tickets/${ticketId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, priority })
-      })
+        body: JSON.stringify({ status, priority }),
+      });
 
-      const updatedTicket = await response.json()
+      const updatedTicket = await response.json();
 
-      setTickets(prev =>
-        prev.map(t => t.id === ticketId ? updatedTicket : t)
-      )
+      setTickets((prev) => prev.map((t) => (t.id === ticketId ? updatedTicket : t)));
 
       if (selectedTicket?.id === ticketId) {
-        setSelectedTicket(updatedTicket)
+        setSelectedTicket(updatedTicket);
       }
 
       toast({
         title: 'Ticket Updated',
-        description: `Status changed to ${status}${priority ? `, priority to ${priority}` : ''}`
-      })
+        description: `Status changed to ${status}${priority ? `, priority to ${priority}` : ''}`,
+      });
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to update ticket'
-      })
+        description: 'Failed to update ticket',
+      });
     }
-  }
+  };
 
   const markResponseUsed = async (responseId: string) => {
     try {
       await fetch(`/api/ticket-responses/${responseId}/use`, {
-        method: 'PATCH'
-      })
+        method: 'PATCH',
+      });
 
       if (selectedTicket) {
         setSelectedTicket({
           ...selectedTicket,
-          aiResponses: selectedTicket.aiResponses.map(r =>
-            r.id === responseId ? { ...r, isUsed: true } : r
-          )
-        })
+          aiResponses: selectedTicket.aiResponses.map((r) =>
+            r.id === responseId ? { ...r, isUsed: true } : r,
+          ),
+        });
       }
 
       toast({
         title: 'Response Marked as Used',
-        description: 'This response has been marked as used.'
-      })
+        description: 'This response has been marked as used.',
+      });
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to mark response as used'
-      })
+        description: 'Failed to mark response as used',
+      });
     }
-  }
+  };
 
   const loadKnowledge = async () => {
     try {
-      const response = await fetch('/api/knowledge?limit=100')
-      const data = await response.json()
-      setKnowledgeMessages(data.messages || [])
+      const response = await fetch('/api/knowledge?limit=100');
+      const data = await response.json();
+      setKnowledgeMessages(data.messages || []);
     } catch (error) {
-      console.error('Failed to load knowledge:', error)
+      console.error('Failed to load knowledge:', error);
     }
-  }
+  };
 
   const solveTicket = async (ticketId: string) => {
-    setIsSolving(true)
+    setIsSolving(true);
     try {
       const response = await fetch(`/api/tickets/${ticketId}/solve`, {
-        method: 'POST'
-      })
+        method: 'POST',
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         toast({
           title: 'Solution Generated',
-          description: `Used ${data.knowledgeUsed} knowledge base entries.`
-        })
-        loadTickets()
+          description: `Used ${data.knowledgeUsed} knowledge base entries.`,
+        });
+        loadTickets();
         if (selectedTicket?.id === ticketId) {
-          setSelectedTicket(prev => ({
+          setSelectedTicket((prev) => ({
             ...prev!,
-            aiResponses: [...prev!.aiResponses, data.solution]
-          }))
+            aiResponses: [...prev!.aiResponses, data.solution],
+          }));
         }
       } else {
-        throw new Error(data.error || 'Failed to solve ticket')
+        throw new Error(data.error || 'Failed to solve ticket');
       }
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Solution Failed',
-        description: error instanceof Error ? error.message : 'Failed to solve ticket'
-      })
+        description: error instanceof Error ? error.message : 'Failed to solve ticket',
+      });
     } finally {
-      setIsSolving(false)
+      setIsSolving(false);
     }
-  }
+  };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent': return 'destructive'
-      case 'high': return 'default'
-      case 'medium': return 'secondary'
-      case 'low': return 'outline'
-      default: return 'secondary'
+      case 'urgent':
+        return 'destructive';
+      case 'high':
+        return 'default';
+      case 'medium':
+        return 'secondary';
+      case 'low':
+        return 'outline';
+      default:
+        return 'secondary';
     }
-  }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'open': return 'secondary'
-      case 'in_progress': return 'default'
-      case 'resolved': return 'outline'
-      case 'closed': return 'outline'
-      default: return 'secondary'
+      case 'open':
+        return 'secondary';
+      case 'in_progress':
+        return 'default';
+      case 'resolved':
+        return 'outline';
+      case 'closed':
+        return 'outline';
+      default:
+        return 'secondary';
     }
-  }
+  };
 
-  const filteredTickets = tickets.filter(ticket => {
+  const filteredTickets = tickets.filter((ticket) => {
     if (searchQuery) {
-      const query = searchQuery.toLowerCase()
+      const query = searchQuery.toLowerCase();
       return (
         ticket.subject.toLowerCase().includes(query) ||
         ticket.description.toLowerCase().includes(query) ||
         ticket.customerName?.toLowerCase().includes(query) ||
         ticket.customerEmail?.toLowerCase().includes(query)
-      )
+      );
     }
-    return true
-  })
+    return true;
+  });
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -409,10 +406,14 @@ export default function SupportTicketApp() {
               <Github className="h-4 w-4" />
               GitHub Context
             </Button>
-            <Button variant="outline" onClick={() => {
-              loadKnowledge()
-              setIsKnowledgeOpen(true)
-            }} className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                loadKnowledge();
+                setIsKnowledgeOpen(true);
+              }}
+              className="gap-2"
+            >
               <BookOpen className="h-4 w-4" />
               Knowledge Base
             </Button>
@@ -441,26 +442,23 @@ export default function SupportTicketApp() {
                         <Input
                           placeholder="Search knowledge base..."
                           onChange={(e) => {
-                            const query = e.target.value
+                            const query = e.target.value;
                             if (query.length >= 2) {
-                              const filtered = knowledgeMessages.filter(msg =>
-                                (msg.body || '').toLowerCase().includes(query.toLowerCase()) ||
-                                (msg.subject || '').toLowerCase().includes(query.toLowerCase())
-                              )
-                              setKnowledgeMessages(filtered)
+                              const filtered = knowledgeMessages.filter(
+                                (msg) =>
+                                  (msg.body || '').toLowerCase().includes(query.toLowerCase()) ||
+                                  (msg.subject || '').toLowerCase().includes(query.toLowerCase()),
+                              );
+                              setKnowledgeMessages(filtered);
                             } else {
-                              loadKnowledge()
+                              loadKnowledge();
                             }
                           }}
                           className="pl-10"
                         />
                       </div>
                     </div>
-                    <Button
-                      onClick={loadKnowledge}
-                      variant="outline"
-                      size="icon"
-                    >
+                    <Button onClick={loadKnowledge} variant="outline" size="icon">
                       <RefreshCw className="h-4 w-4" />
                     </Button>
                   </div>
@@ -487,11 +485,11 @@ export default function SupportTicketApp() {
                             <CardHeader className="pb-3">
                               <div className="flex items-start justify-between">
                                 <div className="flex-1">
-                                  <CardTitle className="text-base">{msg.subject || 'No Subject'}</CardTitle>
+                                  <CardTitle className="text-base">
+                                    {msg.subject || 'No Subject'}
+                                  </CardTitle>
                                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                    {msg.author && (
-                                      <span>By {msg.author}</span>
-                                    )}
+                                    {msg.author && <span>By {msg.author}</span>}
                                     <span>•</span>
                                     {new Date(msg.date).toLocaleDateString()}
                                   </div>
@@ -514,9 +512,15 @@ export default function SupportTicketApp() {
                                   <p>{new Date(msg.date).toLocaleString()}</p>
                                 </div>
                                 <div>
-                                  <Label className="text-xs text-muted-foreground">Content Preview</Label>
+                                  <Label className="text-xs text-muted-foreground">
+                                    Content Preview
+                                  </Label>
                                   <p className="text-sm border p-2 rounded bg-muted/5 leading-relaxed">
-                                    {msg.body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 500)}
+                                    {msg.body
+                                      .replace(/<[^>]*>/g, ' ')
+                                      .replace(/\s+/g, ' ')
+                                      .trim()
+                                      .substring(0, 500)}
                                   </p>
                                 </div>
                               </div>
@@ -548,10 +552,13 @@ export default function SupportTicketApp() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="db-type">Database Type</Label>
-                      <Select value={dbType} onValueChange={(v: any) => {
-                        setDbType(v)
-                        setDbPort(v === 'mysql' ? '3306' : '5432')
-                      }}>
+                      <Select
+                        value={dbType}
+                        onValueChange={(v: any) => {
+                          setDbType(v);
+                          setDbPort(v === 'mysql' ? '3306' : '5432');
+                        }}
+                      >
                         <SelectTrigger id="db-type">
                           <SelectValue placeholder="Select database type" />
                         </SelectTrigger>
@@ -642,12 +649,7 @@ export default function SupportTicketApp() {
               </DialogContent>
             </Dialog>
 
-            <Button
-              onClick={loadTickets}
-              variant="ghost"
-              size="icon"
-              className="gap-2"
-            >
+            <Button onClick={loadTickets} variant="ghost" size="icon" className="gap-2">
               <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
             </Button>
           </div>
@@ -662,17 +664,20 @@ export default function SupportTicketApp() {
             <div>
               <Label className="mb-2">Status</Label>
               <div className="space-y-2">
-                {['all', 'open', 'in_progress', 'resolved', 'closed'].map(status => (
+                {['all', 'open', 'in_progress', 'resolved', 'closed'].map((status) => (
                   <div
                     key={status}
-                    className={`p-2 rounded-lg cursor-pointer transition-colors ${statusFilter === status ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-                      }`}
+                    className={`p-2 rounded-lg cursor-pointer transition-colors ${
+                      statusFilter === status
+                        ? 'bg-primary text-primary-foreground'
+                        : 'hover:bg-muted'
+                    }`}
                     onClick={() => setStatusFilter(status)}
                   >
                     <div className="flex items-center justify-between">
                       <span className="capitalize">{status.replace('_', ' ')}</span>
                       <Badge variant={statusFilter === status ? 'secondary' : 'outline'}>
-                        {tickets.filter(t => t.status === status).length}
+                        {tickets.filter((t) => t.status === status).length}
                       </Badge>
                     </div>
                   </div>
@@ -685,17 +690,20 @@ export default function SupportTicketApp() {
             <div>
               <Label className="mb-2">Priority</Label>
               <div className="space-y-2">
-                {['all', 'urgent', 'high', 'medium', 'low'].map(priority => (
+                {['all', 'urgent', 'high', 'medium', 'low'].map((priority) => (
                   <div
                     key={priority}
-                    className={`p-2 rounded-lg cursor-pointer transition-colors ${priorityFilter === priority ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
-                      }`}
+                    className={`p-2 rounded-lg cursor-pointer transition-colors ${
+                      priorityFilter === priority
+                        ? 'bg-primary text-primary-foreground'
+                        : 'hover:bg-muted'
+                    }`}
                     onClick={() => setPriorityFilter(priority)}
                   >
                     <div className="flex items-center justify-between">
                       <span className="capitalize">{priority}</span>
                       <Badge variant={priorityFilter === priority ? 'secondary' : 'outline'}>
-                        {tickets.filter(t => t.priority === priority).length}
+                        {tickets.filter((t) => t.priority === priority).length}
                       </Badge>
                     </div>
                   </div>
@@ -756,16 +764,25 @@ export default function SupportTicketApp() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-2">
                             <h3 className="font-semibold line-clamp-1">{ticket.subject}</h3>
-                            <Badge variant={getPriorityColor(ticket.priority)} className="capitalize">
+                            <Badge
+                              variant={getPriorityColor(ticket.priority)}
+                              className="capitalize"
+                            >
                               {ticket.priority}
                             </Badge>
                           </div>
                           <p className="text-sm text-muted-foreground line-clamp-2">
-                            {ticket.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()}
+                            {ticket.description
+                              .replace(/<[^>]*>/g, ' ')
+                              .replace(/\s+/g, ' ')
+                              .trim()}
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-2">
-                          <Badge variant={getStatusColor(ticket.status)} className="capitalize whitespace-nowrap">
+                          <Badge
+                            variant={getStatusColor(ticket.status)}
+                            className="capitalize whitespace-nowrap"
+                          >
                             {ticket.status.replace('_', ' ')}
                           </Badge>
                           <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -807,7 +824,6 @@ export default function SupportTicketApp() {
           </ScrollArea>
         </main>
       </div>
-
     </div>
-  )
+  );
 }

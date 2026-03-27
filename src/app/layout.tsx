@@ -1,37 +1,38 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { Toaster } from "@/components/ui/toaster";
+import type { Metadata } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
+import './globals.css';
+import { Toaster } from '@/components/ui/toaster';
 
 const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+  variable: '--font-geist-sans',
+  subsets: ['latin'],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  variable: '--font-geist-mono',
+  subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
-  title: "GeoCat Compass - AI-Powered Support",
-  description: "Advanced support ticket system optimized for GeoCat. Powered by GeoCat Compass Assistant.",
-  keywords: ["GeoCat", "Compass", "Support", "Helpdesk", "AI", "Odoo"],
-  authors: [{ name: "GeoCat Team" }],
+  title: 'GeoCat Compass - AI-Powered Support',
+  description:
+    'Advanced support ticket system optimized for GeoCat. Powered by GeoCat Compass Assistant.',
+  keywords: ['GeoCat', 'Compass', 'Support', 'Helpdesk', 'AI', 'Odoo'],
+  authors: [{ name: 'GeoCat Team' }],
   icons: {
-    icon: "/Logo.svg",
+    icon: '/Logo.svg',
   },
   openGraph: {
-    title: "GeoCat Compass",
-    description: "AI-powered support ticket management",
-    url: "https://geocat.net", // Placeholder or local
-    siteName: "GeoCat Compass",
-    type: "website",
+    title: 'GeoCat Compass',
+    description: 'AI-powered support ticket management',
+    url: 'https://geocat.net', // Placeholder or local
+    siteName: 'GeoCat Compass',
+    type: 'website',
   },
   twitter: {
-    card: "summary_large_image",
-    title: "GeoCat Compass",
-    description: "AI-powered support ticket management",
+    card: 'summary_large_image',
+    title: 'GeoCat Compass',
+    description: 'AI-powered support ticket management',
   },
 };
 

@@ -1,88 +1,79 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { backendFetch } from '@/lib/backend'
-import { generateChatCompletion, ChatMessage } from '@/lib/ai'
-import { getKnowledgeContents } from '@/lib/knowledge'
-import { searchSimilarCode } from '@/lib/qdrant'
+import { NextRequest, NextResponse } from 'next/server';
+import { backendFetch } from '@/lib/backend';
+import { generateChatCompletion, ChatMessage } from '@/lib/ai';
+import { getKnowledgeContents } from '@/lib/knowledge';
+import { searchSimilarCode } from '@/lib/qdrant';
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params
-    const { message, history } = await request.json()
+    const { id } = await params;
+    const { message, history } = await request.json();
 
     if (!message) {
-      return NextResponse.json(
-        { error: 'Message is required' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
 
     // Fetch ticket details from backend
-    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`)
+    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`);
 
     if (!ticketResponse.ok) {
-      return NextResponse.json(
-        { error: 'Ticket not found' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     }
 
-    const ticket = await ticketResponse.json()
+    const ticket = await ticketResponse.json();
 
     // Gather knowledge base context from Odoo AND Historical Tickets
-    let knowledgeContext = ''
-    let knowledgeEntries: any[] = []
+    let knowledgeContext = '';
+    let knowledgeEntries: any[] = [];
     try {
       const knowledge = await getKnowledgeContents({
         limit: 100,
-        currentTicketId: id
-      })
-      knowledgeEntries = knowledge.messages || []
+        currentTicketId: id,
+      });
+      knowledgeEntries = knowledge.messages || [];
 
       if (knowledgeEntries.length > 0) {
-        knowledgeContext = `\n\n=== KNOWLEDGE BASE (${knowledgeEntries.length} relevant entries) ===\n\n`
+        knowledgeContext = `\n\n=== KNOWLEDGE BASE (${knowledgeEntries.length} relevant entries) ===\n\n`;
 
         // Group by topic based on message content
-        const topicGroups: { [key: string]: any[] } = {}
+        const topicGroups: { [key: string]: any[] } = {};
         knowledgeEntries.forEach((msg) => {
-          const topic = msg.model || 'General'
+          const topic = msg.model || 'General';
           if (!topicGroups[topic]) {
-            topicGroups[topic] = []
+            topicGroups[topic] = [];
           }
-          topicGroups[topic].push(msg)
-        })
+          topicGroups[topic].push(msg);
+        });
 
-        Object.keys(topicGroups).forEach(topic => {
-          knowledgeContext += `--- Topic: ${topic} ---\n`
+        Object.keys(topicGroups).forEach((topic) => {
+          knowledgeContext += `--- Topic: ${topic} ---\n`;
           topicGroups[topic].slice(0, 5).forEach((msg) => {
-            knowledgeContext += `Date: ${msg.date instanceof Date ? msg.date.toISOString().split('T')[0] : 'Historical'}\n`
-            knowledgeContext += `Subject: ${msg.subject || 'No subject'}\n`
-            knowledgeContext += `Author: ${msg.author || 'Unknown'}\n`
-            knowledgeContext += `Content: ${msg.body?.substring(0, 500)}${msg.body?.length > 500 ? '...' : ''}\n\n`
-          })
-        })
+            knowledgeContext += `Date: ${msg.date instanceof Date ? msg.date.toISOString().split('T')[0] : 'Historical'}\n`;
+            knowledgeContext += `Subject: ${msg.subject || 'No subject'}\n`;
+            knowledgeContext += `Author: ${msg.author || 'Unknown'}\n`;
+            knowledgeContext += `Content: ${msg.body?.substring(0, 500)}${msg.body?.length > 500 ? '...' : ''}\n\n`;
+          });
+        });
       }
     } catch (error) {
-      console.error('Error fetching knowledge:', error)
+      console.error('Error fetching knowledge:', error);
     }
 
     // Gather codebase context based on current user message
-    let sourceCodeContext = ''
-    let sourceCodeEntries: any[] = []
+    let sourceCodeContext = '';
+    let sourceCodeEntries: any[] = [];
     try {
-      const codeResults = await searchSimilarCode(message, 5)
-      sourceCodeEntries = codeResults || []
+      const codeResults = await searchSimilarCode(message, 5);
+      sourceCodeEntries = codeResults || [];
 
       if (sourceCodeEntries.length > 0) {
-        sourceCodeContext = `\n\n=== SOURCE CODE EXPERTISE (${sourceCodeEntries.length} relevant files) ===\n\n`
+        sourceCodeContext = `\n\n=== SOURCE CODE EXPERTISE (${sourceCodeEntries.length} relevant files) ===\n\n`;
         sourceCodeEntries.forEach((code) => {
-          sourceCodeContext += `File: ${code.filePath}\nRepository: ${code.repoUrl}\nContent:\n\`\`\`\n${code.content}\n\`\`\`\n\n`
-        })
+          sourceCodeContext += `File: ${code.filePath}\nRepository: ${code.repoUrl}\nContent:\n\`\`\`\n${code.content}\n\`\`\`\n\n`;
+        });
       }
     } catch (error) {
-      console.error('Error fetching code context:', error)
+      console.error('Error fetching code context:', error);
     }
 
     // Build system prompt with ticket context
@@ -116,12 +107,10 @@ FORMATTING RULES:
 - Use **bold** for emphasis on key terms or actions
 - Use bullet points ( - or * ) for lists of steps, questions, or findings
 - For complex answers, provide a "### Summary" heading at the end
-- Keep your responses conversational but highly structured and readable.`
+- Keep your responses conversational but highly structured and readable.`;
 
     // Build message history
-    const messages: ChatMessage[] = [
-      { role: 'system', content: systemPrompt }
-    ]
+    const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt }];
 
     // Add any previous AI responses as context
     // Note: Odoo tickets don't have aiResponses yet
@@ -141,19 +130,19 @@ FORMATTING RULES:
 
     // Add conversation history
     if (history && Array.isArray(history)) {
-      messages.push(...history)
+      messages.push(...history);
     }
 
     // Add current user message
-    messages.push({ role: 'user', content: message })
+    messages.push({ role: 'user', content: message });
 
     // Call AI utility
     const response = await generateChatCompletion({
-      messages
-    })
+      messages,
+    });
 
     if (!response) {
-      throw new Error('No AI response generated')
+      throw new Error('No AI response generated');
     }
 
     // Save AI response as a chat message
@@ -173,16 +162,16 @@ FORMATTING RULES:
       success: true,
       response,
       knowledgeUsed: knowledgeEntries.length,
-      codeContextUsed: sourceCodeEntries.map(c => c.filePath)
-    })
+      codeContextUsed: sourceCodeEntries.map((c) => c.filePath),
+    });
   } catch (error) {
-    console.error('Error in chat:', error)
+    console.error('Error in chat:', error);
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : 'Failed to process chat message',
-        success: false
+        success: false,
       },
-      { status: 500 }
-    )
+      { status: 500 },
+    );
   }
 }

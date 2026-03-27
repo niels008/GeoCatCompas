@@ -1,56 +1,53 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { backendFetch } from '@/lib/backend'
-import { generateChatCompletion } from '@/lib/ai'
+import { NextRequest, NextResponse } from 'next/server';
+import { backendFetch } from '@/lib/backend';
+import { generateChatCompletion } from '@/lib/ai';
 
 // ZAI SDK removed in favor of unified AI handler
 
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { id } = await params
+    const { id } = await params;
 
     // Fetch ticket from backend
-    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`)
+    const ticketResponse = await backendFetch(`/api/helpdesk/tickets/${id}`);
 
     if (!ticketResponse.ok) {
-      return NextResponse.json(
-        { error: 'Ticket not found' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
     }
 
-    const ticket = await ticketResponse.json()
-
-
+    const ticket = await ticketResponse.json();
 
     // Search Odoo knowledge base for related information
-    let odooContext = ''
+    let odooContext = '';
     try {
       // Extract keywords from ticket subject and description
-      const searchTerms = [...(ticket.subject.split(' ')), ...(ticket.description.split(' '))]
-        .filter(term => term.length > 3)
+      const searchTerms = [...ticket.subject.split(' '), ...ticket.description.split(' ')]
+        .filter((term) => term.length > 3)
         .slice(0, 5)
-        .join(' ')
+        .join(' ');
 
-      const odooResponse = await fetch(`/api/odoo/knowledge?q=${encodeURIComponent(searchTerms)}&limit=10`)
-      const odooData = await odooResponse.json()
+      const odooResponse = await fetch(
+        `/api/odoo/knowledge?q=${encodeURIComponent(searchTerms)}&limit=10`,
+      );
+      const odooData = await odooResponse.json();
 
       if (odooData.messages && odooData.messages.length > 0) {
-        odooContext = `\n\nRELEVANT ODOO KNOWLEDGE (${odooData.messages.length} similar messages found):\n\n`
-        odooContext += odooData.messages.slice(0, 5).map((msg: any, idx: number) => {
-          return `${idx + 1}. Subject: ${msg.subject || 'No subject'}`
-          if (msg.author) {
-            odooContext += `\n   Author: ${msg.author} (${msg.authorEmail || ''})`
-          }
-          odooContext += `\n   Date: ${new Date(msg.date).toLocaleDateString()}`
-          odooContext += `\n   Content: ${msg.body.substring(0, 300)}...`
-          odooContext += '\n'
-        }).join('\n')
+        odooContext = `\n\nRELEVANT ODOO KNOWLEDGE (${odooData.messages.length} similar messages found):\n\n`;
+        odooContext += odooData.messages
+          .slice(0, 5)
+          .map((msg: any, idx: number) => {
+            return `${idx + 1}. Subject: ${msg.subject || 'No subject'}`;
+            if (msg.author) {
+              odooContext += `\n   Author: ${msg.author} (${msg.authorEmail || ''})`;
+            }
+            odooContext += `\n   Date: ${new Date(msg.date).toLocaleDateString()}`;
+            odooContext += `\n   Content: ${msg.body.substring(0, 300)}...`;
+            odooContext += '\n';
+          })
+          .join('\n');
       }
     } catch (error) {
-      console.error('Error fetching Odoo knowledge:', error)
+      console.error('Error fetching Odoo knowledge:', error);
     }
 
     // Generate AI suggestions
@@ -70,7 +67,7 @@ Please provide three types of assistance:
 2. SUGGESTION: Suggest a helpful response to customer (professional, empathetic tone)
 3. SOLUTION: Provide specific technical steps or solutions to resolve this issue
 
-Format your response as a JSON object with these three keys: "analysis", "suggestion", and "solution"${odooContext}`
+Format your response as a JSON object with these three keys: "analysis", "suggestion", and "solution"${odooContext}`;
 
     const response = await generateChatCompletion({
       messages: [
@@ -78,33 +75,33 @@ Format your response as a JSON object with these three keys: "analysis", "sugges
           role: 'system',
           content: `You are a customer support AI assistant. Always respond with valid JSON objects containing analysis, suggestions, and solutions for support tickets.
 
-IMPORTANT: When generating suggestions, use the Odoo knowledge base provided in the context to find similar issues and their resolutions. This knowledge base contains historical messages from the system that can help inform your responses.`
+IMPORTANT: When generating suggestions, use the Odoo knowledge base provided in the context to find similar issues and their resolutions. This knowledge base contains historical messages from the system that can help inform your responses.`,
         },
         {
           role: 'user',
-          content: prompt
-        }
-      ]
-    })
+          content: prompt,
+        },
+      ],
+    });
 
     if (!response) {
-      throw new Error('No AI response generated')
+      throw new Error('No AI response generated');
     }
 
     // Try to parse JSON from response
-    let aiSuggestions
+    let aiSuggestions;
     try {
       // Extract JSON from response (in case there's extra text)
-      const jsonMatch = response.match(/\{[\s\S]*\}/)
-      const jsonString = jsonMatch ? jsonMatch[0] : response
-      aiSuggestions = JSON.parse(jsonString)
+      const jsonMatch = response.match(/\{[\s\S]*\}/);
+      const jsonString = jsonMatch ? jsonMatch[0] : response;
+      aiSuggestions = JSON.parse(jsonString);
     } catch (parseError) {
       // If JSON parsing fails, create structure from text
       aiSuggestions = {
         analysis: 'Unable to parse analysis from AI response.',
         suggestion: response,
-        solution: 'Please review the suggestion above.'
-      }
+        solution: 'Please review the suggestion above.',
+      };
     }
 
     // Save AI responses to database
@@ -116,16 +113,16 @@ IMPORTANT: When generating suggestions, use the Odoo knowledge base provided in 
 
     return NextResponse.json({
       success: true,
-      responses: aiSuggestions
-    })
+      responses: aiSuggestions,
+    });
   } catch (error) {
-    console.error('Error generating AI suggestions:', error)
+    console.error('Error generating AI suggestions:', error);
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to generate AI suggestions'
+        error: error instanceof Error ? error.message : 'Failed to generate AI suggestions',
       },
-      { status: 500 }
-    )
+      { status: 500 },
+    );
   }
 }
