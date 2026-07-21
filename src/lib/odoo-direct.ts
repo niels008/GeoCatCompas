@@ -1,7 +1,10 @@
 import { Client } from 'pg';
 
-const ODOO_DB_URL =
-  process.env.ODOO_DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/odoo';
+const ODOO_DB_URL = process.env.ODOO_DATABASE_URL;
+
+if (!ODOO_DB_URL) {
+  throw new Error('ODOO_DATABASE_URL environment variable is not set');
+}
 
 export interface OdooKnowledgeMessage {
   id: number;
@@ -31,7 +34,7 @@ export async function getResolvedTicketMessages(
     // Let's try to query stage IDs where name is like 'Resolved' or 'Closed' to be dynamic.
 
     const stageRes = await client.query(`
-            SELECT id, name FROM helpdesk_stage 
+            SELECT id, name FROM helpdesk_stage
             WHERE name ILIKE '%Resolved%' OR name ILIKE '%Closed%'
         `);
     const resolvedStageIds = stageRes.rows.map((r) => r.id);
@@ -48,11 +51,11 @@ export async function getResolvedTicketMessages(
     // `helpdesk.ticket` is the model.
 
     let query = `
-            SELECT 
-                m.id, 
-                m.subject, 
-                m.body, 
-                m.date, 
+            SELECT
+                m.id,
+                m.subject,
+                m.body,
+                m.date,
                 t.id as ticket_id,
                 t.name as ticket_subject,
                 t.stage_id,
@@ -78,7 +81,7 @@ export async function getResolvedTicketMessages(
 
     return res.rows.map((row) => ({
       id: row.id,
-      subject: row.subject || row.ticket_subject, // Fallback to ticket subject if message has none
+      subject: row.subject || row.ticket_subject,
       body: row.body,
       author: row.author_name || 'Unknown',
       date: row.date,
