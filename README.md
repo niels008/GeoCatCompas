@@ -255,4 +255,4 @@ GeoCatCompas/
 
 ## License
 
-[Add your license here]
+MIT license.
